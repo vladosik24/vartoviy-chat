@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Вартовий Чату</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
@@ -609,46 +608,141 @@ body::before {
   </div>
 </div>
 
-<script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+import { getDatabase, ref, push, set, get, update, onValue, query, orderByChild, limitToLast }
+  from "https://www.gstatic.com/firebasejs/12.12.0/firebase-database.js";
+
 // ===== Firebase Config =====
-// 🔴 ЗАМІНИ НА СВОЇ ДАНІ:
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
+  apiKey: "AIzaSyC54x-CcPlTzMXf6akA6gkqH49mPstiJBY",
   authDomain: "vartoviy-chat.firebaseapp.com",
   databaseURL: "https://vartoviy-chat-default-rtdb.firebaseio.com",
   projectId: "vartoviy-chat",
-  storageBucket: "vartoviy-chat.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "YOUR_APP_ID"
+  storageBucket: "vartoviy-chat.firebasestorage.app",
+  messagingSenderId: "850599835127",
+  appId: "1:850599835127:web:8daa7fbb2ed53891c8eaf2",
+  measurementId: "G-RV1V64V2V1"
 };
 
-let db;
+let app, db;
 let tg = window.Telegram && window.Telegram.WebApp;
 let currentUser = null;
 let chatId = null;
 let isAdmin = false;
 
-// ===== DEMO DATA =====
-const DEMO = {
-  users: [
-    { id: 1, name: "Олександр", username: "oleksandr_ua", messages: 1247, lastActive: Date.now() - 120000 },
-    { id: 2, name: "Марія", username: "maria_k", messages: 983, lastActive: Date.now() - 300000 },
-    { id: 3, name: "Дмитро", username: "dmytro_dev", messages: 856, lastActive: Date.now() - 600000 },
-    { id: 4, name: "Анна", username: "anna_sun", messages: 724, lastActive: Date.now() - 1800000 },
-    { id: 5, name: "Іван", username: "ivan_33", messages: 612, lastActive: Date.now() - 3600000 },
-    { id: 6, name: "Вікторія", username: "vika_v", messages: 489, lastActive: Date.now() - 7200000 },
-    { id: 7, name: "Артем", username: "artem_pro", messages: 367, lastActive: Date.now() - 86400000 },
-    { id: 8, name: "Софія", username: "sofia_ua", messages: 245, lastActive: Date.now() - 172800000 },
-  ],
-  restrictions: [
-    { id: 101, userId: 9, name: "Спамер_228", type: "ban", reason: "Масовий спам рекламою", by: "Олександр", date: Date.now() - 3600000, duration: "forever", active: true },
-    { id: 102, userId: 10, name: "Тролль", type: "mute", reason: "Образи учасників чату", by: "Марія", date: Date.now() - 7200000, duration: "24h", active: true },
-    { id: 103, userId: 11, name: "НовийЮзер", type: "warn", reason: "Нецензурна лексика", by: "Олександр", date: Date.now() - 86400000, count: 2, active: true },
-    { id: 104, userId: 12, name: "FloodMaster", type: "mute", reason: "Флуд стікерами", by: "Дмитро", date: Date.now() - 172800000, duration: "6h", active: false },
-    { id: 105, userId: 13, name: "Реклама_Бот", type: "ban", reason: "Рекламний бот", by: "Олександр", date: Date.now() - 259200000, duration: "forever", active: true },
-    { id: 106, userId: 14, name: "angry_user", type: "warn", reason: "Погрози іншим учасникам", by: "Марія", date: Date.now() - 345600000, count: 3, active: true },
-  ],
-  logs: [
+// Live data from Firebase
+let DATA = {
+  users: [],
+  restrictions: [],
+  logs: []
+};
+
+// ===== INIT =====
+async function init() {
+  // Firebase
+  try {
+    app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+    console.log("✅ Firebase підключено");
+  } catch(e) {
+    console.error("❌ Firebase помилка:", e);
+  }
+
+  // Telegram
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor('#0a0e17'); } catch(e) {}
+    try { tg.setBackgroundColor('#0a0e17'); } catch(e) {}
+    currentUser = tg.initDataUnsafe?.user;
+    chatId = tg.initDataUnsafe?.start_param || 'demo';
+  } else {
+    chatId = 'demo';
+  }
+
+  document.getElementById('chatName').textContent = chatId === 'demo' ? 'Демо-чат' : `Чат #${chatId}`;
+
+  // Check admin
+  if (db && currentUser) {
+    try {
+      const adminSnap = await get(ref(db, `chats/${chatId}/admins/${currentUser.id}`));
+      isAdmin = adminSnap.exists();
+    } catch(e) { isAdmin = true; }
+  } else {
+    isAdmin = true;
+  }
+
+  // Listen to Firebase data in real-time
+  if (db) {
+    listenFirebase();
+  } else {
+    loadDemoData();
+  }
+}
+
+// ===== FIREBASE REAL-TIME =====
+function listenFirebase() {
+  const chatRef = ref(db, `chats/${chatId}`);
+
+  // Users / activity
+  onValue(ref(db, `chats/${chatId}/users`), (snap) => {
+    DATA.users = [];
+    if (snap.exists()) {
+      snap.forEach(child => {
+        DATA.users.push({ id: child.key, ...child.val() });
+      });
+    }
+    renderActivity();
+  });
+
+  // Restrictions
+  onValue(ref(db, `chats/${chatId}/restrictions`), (snap) => {
+    DATA.restrictions = [];
+    if (snap.exists()) {
+      snap.forEach(child => {
+        DATA.restrictions.push({ fbKey: child.key, ...child.val() });
+      });
+    }
+    DATA.restrictions.sort((a,b) => (b.date || 0) - (a.date || 0));
+    renderManage();
+    renderWarns();
+  });
+
+  // Logs
+  onValue(ref(db, `chats/${chatId}/logs`), (snap) => {
+    DATA.logs = [];
+    if (snap.exists()) {
+      snap.forEach(child => {
+        DATA.logs.push({ fbKey: child.key, ...child.val() });
+      });
+    }
+    DATA.logs.sort((a,b) => (b.time || 0) - (a.time || 0));
+    renderLogs();
+  });
+}
+
+// ===== DEMO FALLBACK =====
+function loadDemoData() {
+  DATA.users = [
+    { id: "1", name: "Олександр", username: "oleksandr_ua", messages: 1247, lastActive: Date.now() - 120000 },
+    { id: "2", name: "Марія", username: "maria_k", messages: 983, lastActive: Date.now() - 300000 },
+    { id: "3", name: "Дмитро", username: "dmytro_dev", messages: 856, lastActive: Date.now() - 600000 },
+    { id: "4", name: "Анна", username: "anna_sun", messages: 724, lastActive: Date.now() - 1800000 },
+    { id: "5", name: "Іван", username: "ivan_33", messages: 612, lastActive: Date.now() - 3600000 },
+    { id: "6", name: "Вікторія", username: "vika_v", messages: 489, lastActive: Date.now() - 7200000 },
+    { id: "7", name: "Артем", username: "artem_pro", messages: 367, lastActive: Date.now() - 86400000 },
+    { id: "8", name: "Софія", username: "sofia_ua", messages: 245, lastActive: Date.now() - 172800000 },
+  ];
+  DATA.restrictions = [
+    { fbKey: "r1", id: 101, userId: "9", name: "Спамер_228", type: "ban", reason: "Масовий спам рекламою", by: "Олександр", date: Date.now() - 3600000, duration: "forever", active: true },
+    { fbKey: "r2", id: 102, userId: "10", name: "Тролль", type: "mute", reason: "Образи учасників чату", by: "Марія", date: Date.now() - 7200000, duration: "24h", active: true },
+    { fbKey: "r3", id: 103, userId: "11", name: "НовийЮзер", type: "warn", reason: "Нецензурна лексика", by: "Олександр", date: Date.now() - 86400000, count: 2, active: true },
+    { fbKey: "r4", id: 104, userId: "12", name: "FloodMaster", type: "mute", reason: "Флуд стікерами", by: "Дмитро", date: Date.now() - 172800000, duration: "6h", active: false },
+    { fbKey: "r5", id: 105, userId: "13", name: "Реклама_Бот", type: "ban", reason: "Рекламний бот", by: "Олександр", date: Date.now() - 259200000, duration: "forever", active: true },
+    { fbKey: "r6", id: 106, userId: "14", name: "angry_user", type: "warn", reason: "Погрози іншим учасникам", by: "Марія", date: Date.now() - 345600000, count: 3, active: true },
+  ];
+  DATA.logs = [
     { action: "ban", target: "Спамер_228", by: "Олександр", reason: "Масовий спам рекламою", time: Date.now() - 3600000 },
     { action: "mute", target: "Тролль", by: "Марія", reason: "Образи учасників", time: Date.now() - 7200000, duration: "24h" },
     { action: "warn", target: "НовийЮзер", by: "Олександр", reason: "Нецензурна лексика (2/3)", time: Date.now() - 86400000 },
@@ -659,30 +753,7 @@ const DEMO = {
     { action: "unban", target: "old_spammer", by: "Олександр", reason: "Вирішив виправитись", time: Date.now() - 432000000 },
     { action: "delete", target: "anonymous", by: "Марія", reason: "Видалено NSFW контент", time: Date.now() - 518400000 },
     { action: "warn", target: "НовийЮзер", by: "Олександр", reason: "Нецензурна лексика (1/3)", time: Date.now() - 604800000 },
-  ]
-};
-
-// ===== INIT =====
-function init() {
-  try {
-    firebase.initializeApp(firebaseConfig);
-    db = firebase.database();
-  } catch(e) {
-    console.log("Firebase не підключено, демо-режим");
-  }
-
-  if (tg) {
-    tg.ready();
-    tg.expand();
-    tg.setHeaderColor('#0a0e17');
-    tg.setBackgroundColor('#0a0e17');
-    currentUser = tg.initDataUnsafe?.user;
-    chatId = tg.initDataUnsafe?.start_param || 'demo';
-  }
-
-  document.getElementById('chatName').textContent = chatId === 'demo' ? 'Демо-чат' : `Чат #${chatId}`;
-  isAdmin = true; // В продакшені — перевірка через Firebase
-
+  ];
   renderActivity();
   renderManage();
   renderWarns();
@@ -690,28 +761,37 @@ function init() {
 }
 
 // ===== TABS =====
-function switchTab(tab) {
+window.switchTab = function(tab) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   event.currentTarget.classList.add('active');
   document.getElementById('page-' + tab).classList.add('active');
-}
+};
 
 // ===== ACTIVITY =====
 let currentPeriod = 'today';
 
-function setPeriod(period, btn) {
+window.setPeriod = function(period, btn) {
   currentPeriod = period;
   document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   renderActivity();
-}
+};
 
 function renderActivity() {
-  const users = [...DEMO.users].sort((a,b) => b.messages - a.messages);
+  const now = Date.now();
+  const periods = {
+    today: 86400000,
+    week: 604800000,
+    month: 2592000000,
+    all: Infinity
+  };
+  const cutoff = now - (periods[currentPeriod] || Infinity);
+
+  let users = [...DATA.users].sort((a,b) => (b.messages || 0) - (a.messages || 0));
   const maxMsgs = users[0]?.messages || 1;
-  const total = users.reduce((s,u) => s + u.messages, 0);
-  const online = users.filter(u => Date.now() - u.lastActive < 600000).length;
+  const total = users.reduce((s,u) => s + (u.messages || 0), 0);
+  const online = users.filter(u => now - (u.lastActive || 0) < 600000).length;
 
   document.getElementById('totalMessages').textContent = total.toLocaleString();
   document.getElementById('totalUsers').textContent = users.length;
@@ -719,26 +799,30 @@ function renderActivity() {
   document.getElementById('activeNow').textContent = online;
 
   const list = document.getElementById('activityList');
+  if (!users.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">Ще немає даних активності.<br>Бот збиратиме статистику автоматично.</div></div>';
+    return;
+  }
   list.innerHTML = users.map((u, i) => {
     const cls = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
-    const pct = Math.round((u.messages / maxMsgs) * 100);
+    const pct = Math.round(((u.messages || 0) / maxMsgs) * 100);
     const ago = timeAgo(u.lastActive);
     return `
       <div class="rank-item ${cls}">
         <div class="rank-pos">${i+1}</div>
         <div class="rank-info">
-          <div class="rank-name">${u.name}</div>
-          <div class="rank-stats">@${u.username} · ${ago}</div>
+          <div class="rank-name">${u.name || 'Невідомий'}</div>
+          <div class="rank-stats">${u.username ? '@' + u.username : 'ID: ' + u.id} · ${ago}</div>
           <div class="rank-bar"><div class="rank-bar-fill" style="width:${pct}%"></div></div>
         </div>
-        <div class="rank-msgs">${u.messages}</div>
+        <div class="rank-msgs">${u.messages || 0}</div>
       </div>`;
   }).join('');
 }
 
 // ===== MANAGE =====
 function renderManage() {
-  const active = DEMO.restrictions.filter(r => r.active);
+  const active = DATA.restrictions.filter(r => r.active);
   const bans = active.filter(r => r.type === 'ban').length;
   const mutes = active.filter(r => r.type === 'mute').length;
 
@@ -772,38 +856,38 @@ function renderManageList(items) {
           </div>
           ${r.active && (r.type === 'ban' || r.type === 'mute') ? `
             <div class="action-row">
-              <button class="btn btn-success" onclick="removeRestriction(${r.id})">✅ Зняти</button>
+              <button class="btn btn-success" onclick="removeRestriction('${r.fbKey}')">✅ Зняти</button>
             </div>` : ''}
         </div>
       </div>`;
   }).join('');
 }
 
-function filterManage() {
+window.filterManage = function() {
   const q = document.getElementById('manageSearch').value.toLowerCase();
-  const filtered = DEMO.restrictions.filter(r => r.active && r.name.toLowerCase().includes(q));
+  const filtered = DATA.restrictions.filter(r => r.active && (r.name || '').toLowerCase().includes(q));
   renderManageList(filtered);
-}
+};
 
 // ===== WARNS =====
 let warnFilter = 'all';
 
-function setWarnFilter(filter, btn) {
+window.setWarnFilter = function(filter, btn) {
   warnFilter = filter;
   document.querySelectorAll('#page-warns .filter-tag').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
   renderWarns();
-}
+};
 
 function renderWarns() {
-  let items = [...DEMO.restrictions];
+  let items = [...DATA.restrictions];
   const q = document.getElementById('warnSearch')?.value?.toLowerCase() || '';
 
   if (warnFilter !== 'all') {
     if (warnFilter === 'active') items = items.filter(r => r.active);
     else items = items.filter(r => r.type === warnFilter);
   }
-  if (q) items = items.filter(r => r.name.toLowerCase().includes(q));
+  if (q) items = items.filter(r => (r.name || '').toLowerCase().includes(q));
 
   const list = document.getElementById('warnsList');
   if (!items.length) {
@@ -829,20 +913,20 @@ function renderWarns() {
   }).join('');
 }
 
-function filterWarns() { renderWarns(); }
+window.filterWarns = function() { renderWarns(); };
 
 // ===== LOGS =====
 let logFilter = 'all';
 
-function setLogFilter(filter, btn) {
+window.setLogFilter = function(filter, btn) {
   logFilter = filter;
   document.querySelectorAll('#page-logs .filter-tag').forEach(t => t.classList.remove('active'));
   btn.classList.add('active');
   renderLogs();
-}
+};
 
 function renderLogs() {
-  let items = [...DEMO.logs];
+  let items = [...DATA.logs];
   if (logFilter !== 'all') items = items.filter(l => l.action === logFilter);
 
   const list = document.getElementById('logsList');
@@ -854,7 +938,7 @@ function renderLogs() {
     const dot = l.action === 'ban' ? 'dot-ban' : l.action === 'mute' ? 'dot-mute' : l.action === 'warn' ? 'dot-warn' : l.action === 'unban' ? 'dot-unban' : 'dot-warn';
     const actionText = {
       ban: '🚫 забанив', mute: '🔇 замутив', warn: '⚠️ попередив',
-      unban: '✅ розбанив', delete: '🗑 видалив повідомлення'
+      unban: '✅ розбанив', unmute: '✅ розмутив', delete: '🗑 видалив повідомлення'
     }[l.action] || l.action;
 
     return `
@@ -864,7 +948,7 @@ function renderLogs() {
           <div class="log-text">
             <span class="log-action">${l.by}</span> ${actionText} <span class="log-action">${l.target}</span>
           </div>
-          <div class="log-time">${l.reason}${l.duration ? ' · ' + l.duration : ''} · ${timeAgo(l.time)}</div>
+          <div class="log-time">${l.reason || ''}${l.duration ? ' · ' + l.duration : ''} · ${timeAgo(l.time)}</div>
         </div>
       </div>`;
   }).join('');
@@ -873,7 +957,7 @@ function renderLogs() {
 // ===== MODAL =====
 let currentAction = '';
 
-function openModal(action) {
+window.openModal = function(action) {
   currentAction = action;
   const overlay = document.getElementById('modalOverlay');
   const titles = { ban: '🚫 Забанити', mute: '🔇 Замутити', warn: '⚠️ Попередити', unban: '✅ Розбанити' };
@@ -883,86 +967,121 @@ function openModal(action) {
   document.getElementById('modalUser').value = '';
   document.getElementById('modalReason').value = '';
   overlay.classList.add('show');
-}
+};
 
-function closeModal(e) {
-  if (e && e.target !== document.getElementById('modalOverlay')) return;
+window.closeModal = function(e) {
+  if (e && e.target && e.target !== document.getElementById('modalOverlay')) return;
   document.getElementById('modalOverlay').classList.remove('show');
-}
+};
 
-function submitAction() {
+window.submitAction = async function() {
   const user = document.getElementById('modalUser').value.trim();
   const reason = document.getElementById('modalReason').value.trim();
   const duration = document.getElementById('modalDuration').value;
+  const byName = currentUser?.first_name || 'Модератор';
 
   if (!user) { showToast('❌ Вкажіть користувача!'); return; }
   if (currentAction !== 'unban' && !reason) { showToast('❌ Вкажіть причину!'); return; }
 
-  // Add to demo data
   const newRestriction = {
     id: Date.now(),
-    userId: Date.now(),
+    userId: user,
     name: user,
     type: currentAction === 'unban' ? 'ban' : currentAction,
     reason: reason || 'Розбан',
-    by: currentUser?.first_name || 'Модератор',
+    by: byName,
+    byId: currentUser?.id || 0,
     date: Date.now(),
     duration: currentAction === 'warn' ? '' : duration,
     active: currentAction !== 'unban',
-    count: currentAction === 'warn' ? 1 : undefined
+    count: currentAction === 'warn' ? 1 : 0
   };
 
-  if (currentAction !== 'unban') {
-    DEMO.restrictions.unshift(newRestriction);
-  }
-
-  DEMO.logs.unshift({
+  const newLog = {
     action: currentAction,
     target: user,
-    by: currentUser?.first_name || 'Модератор',
+    by: byName,
+    byId: currentUser?.id || 0,
     reason: reason || 'Розбан',
     time: Date.now(),
     duration: currentAction === 'warn' ? '' : duration
-  });
+  };
 
-  // Save to Firebase if connected
+  // Save to Firebase
   if (db) {
     try {
-      const ref = db.ref(`chats/${chatId}`);
-      ref.child('restrictions').push(newRestriction);
-      ref.child('logs').push(DEMO.logs[0]);
-    } catch(e) { console.log('Firebase write error:', e); }
-  }
-
-  const msgs = { ban: '🚫 Користувача забанено!', mute: '🔇 Користувача замутовано!', warn: '⚠️ Попередження видано!', unban: '✅ Користувача розбановано!' };
-  showToast(msgs[currentAction]);
-
-  closeModal();
-  renderManage();
-  renderWarns();
-  renderLogs();
-}
-
-function removeRestriction(id) {
-  const r = DEMO.restrictions.find(x => x.id === id);
-  if (r) {
-    r.active = false;
-    DEMO.logs.unshift({
-      action: r.type === 'ban' ? 'unban' : 'unmute',
-      target: r.name,
-      by: currentUser?.first_name || 'Модератор',
-      reason: 'Обмеження знято',
-      time: Date.now()
-    });
-    showToast('✅ Обмеження знято!');
+      const chatRef = ref(db, `chats/${chatId}`);
+      if (currentAction !== 'unban') {
+        await push(ref(db, `chats/${chatId}/restrictions`), newRestriction);
+      }
+      await push(ref(db, `chats/${chatId}/logs`), newLog);
+    } catch(e) {
+      console.error('Firebase write error:', e);
+    }
+  } else {
+    // Demo mode — local push
+    if (currentAction !== 'unban') {
+      DATA.restrictions.unshift({ fbKey: 'local_' + Date.now(), ...newRestriction });
+    }
+    DATA.logs.unshift({ fbKey: 'log_' + Date.now(), ...newLog });
     renderManage();
     renderWarns();
     renderLogs();
   }
-}
+
+  const msgs = {
+    ban: '🚫 Користувача забанено!',
+    mute: '🔇 Користувача замутовано!',
+    warn: '⚠️ Попередження видано!',
+    unban: '✅ Користувача розбановано!'
+  };
+  showToast(msgs[currentAction]);
+  closeModal();
+};
+
+window.removeRestriction = async function(fbKey) {
+  if (db) {
+    try {
+      await update(ref(db, `chats/${chatId}/restrictions/${fbKey}`), { active: false });
+      // Add log
+      const r = DATA.restrictions.find(x => x.fbKey === fbKey);
+      await push(ref(db, `chats/${chatId}/logs`), {
+        action: r?.type === 'ban' ? 'unban' : 'unmute',
+        target: r?.name || '?',
+        by: currentUser?.first_name || 'Модератор',
+        byId: currentUser?.id || 0,
+        reason: 'Обмеження знято',
+        time: Date.now()
+      });
+      showToast('✅ Обмеження знято!');
+    } catch(e) {
+      console.error('Firebase update error:', e);
+      showToast('❌ Помилка!');
+    }
+  } else {
+    // Demo
+    const r = DATA.restrictions.find(x => x.fbKey === fbKey);
+    if (r) {
+      r.active = false;
+      DATA.logs.unshift({
+        fbKey: 'log_' + Date.now(),
+        action: r.type === 'ban' ? 'unban' : 'unmute',
+        target: r.name,
+        by: currentUser?.first_name || 'Модератор',
+        reason: 'Обмеження знято',
+        time: Date.now()
+      });
+      showToast('✅ Обмеження знято!');
+      renderManage();
+      renderWarns();
+      renderLogs();
+    }
+  }
+};
 
 // ===== UTILS =====
 function timeAgo(ts) {
+  if (!ts) return '';
   const diff = Date.now() - ts;
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'щойно';

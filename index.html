@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Вартовий Чату</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg2: #111827;
+  --bg3: #1a2236;
+  --accent: #22d3ee;
+  --accent2: #06b6d4;
+  --accent-glow: rgba(34,211,238,0.15);
+  --red: #f43f5e;
+  --red-glow: rgba(244,63,94,0.15);
+  --orange: #fb923c;
+  --orange-glow: rgba(251,146,60,0.15);
+  --green: #34d399;
+  --green-glow: rgba(52,211,153,0.15);
+  --yellow: #fbbf24;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --border: rgba(255,255,255,0.06);
+  --card: linear-gradient(135deg, #131b2e 0%, #0f1624 100%);
+  --radius: 14px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'Montserrat', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+body::before {
+  content:'';
+  position: fixed;
+  top: -50%; left: -50%;
+  width: 200%; height: 200%;
+  background: radial-gradient(ellipse at 30% 20%, rgba(34,211,238,0.04) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 80%, rgba(244,63,94,0.03) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Header */
+.header {
+  position: sticky; top:0; z-index: 100;
+  background: rgba(10,14,23,0.85);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 16px 10px;
+}
+.header-top {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
+}
+.shield-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), #0891b2);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 0 20px rgba(34,211,238,0.2);
+}
+.header h1 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 17px; font-weight: 800;
+  background: linear-gradient(135deg, var(--accent), #67e8f9);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.3px;
+}
+.header-sub {
+  font-size: 11px; color: var(--text3); font-weight: 500;
+}
+.chat-name {
+  color: var(--accent2); font-weight: 600;
+}
+
+/* Tabs */
+.tabs {
+  display: flex; gap: 4px;
+  background: rgba(255,255,255,0.03);
+  border-radius: 10px;
+  padding: 3px;
+}
+.tab {
+  flex:1; padding: 8px 4px;
+  border: none; background: transparent;
+  color: var(--text3);
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10.5px; font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+}
+.tab-icon { font-size: 16px; }
+.tab.active {
+  background: var(--accent-glow);
+  color: var(--accent);
+  box-shadow: 0 0 15px rgba(34,211,238,0.1);
+}
+
+/* Content */
+.content {
+  position: relative; z-index: 1;
+  padding: 12px 14px 100px;
+}
+.page { display: none; animation: fadeIn 0.3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 10px;
+  transition: transform 0.2s;
+}
+.card:active { transform: scale(0.98); }
+
+/* Activity Rating */
+.rank-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+  position: relative;
+  overflow: hidden;
+}
+.rank-item::before {
+  content:'';
+  position: absolute; left:0; top:0; bottom:0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+}
+.rank-item.gold::before { background: var(--yellow); }
+.rank-item.silver::before { background: #94a3b8; }
+.rank-item.bronze::before { background: #cd7f32; }
+.rank-pos {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 18px; font-weight: 800;
+  min-width: 28px; text-align: center;
+}
+.rank-item.gold .rank-pos { color: var(--yellow); }
+.rank-item.silver .rank-pos { color: #94a3b8; }
+.rank-item.bronze .rank-pos { color: #cd7f32; }
+.rank-info { flex:1; }
+.rank-name { font-weight: 600; font-size: 14px; }
+.rank-stats { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.rank-msgs {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 14px; font-weight: 600;
+  color: var(--accent);
+}
+.rank-bar {
+  height: 3px; background: rgba(255,255,255,0.05);
+  border-radius: 2px; margin-top: 6px; overflow: hidden;
+}
+.rank-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 2px;
+  transition: width 0.8s ease;
+}
+
+/* Stats row */
+.stats-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.stat-value {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 22px; font-weight: 800;
+}
+.stat-label {
+  font-size: 10px; color: var(--text3);
+  font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; margin-top: 2px;
+}
+
+/* Warn / Ban items */
+.violation-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+}
+.violation-badge {
+  min-width: 38px; height: 38px;
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 700;
+}
+.badge-warn {
+  background: var(--orange-glow);
+  border: 1px solid rgba(251,146,60,0.2);
+  color: var(--orange);
+}
+.badge-ban {
+  background: var(--red-glow);
+  border: 1px solid rgba(244,63,94,0.2);
+  color: var(--red);
+}
+.badge-mute {
+  background: rgba(168,85,247,0.15);
+  border: 1px solid rgba(168,85,247,0.2);
+  color: #a855f7;
+}
+.violation-info { flex:1; }
+.violation-name { font-weight: 600; font-size: 13px; }
+.violation-reason { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.violation-meta {
+  display: flex; gap: 8px; margin-top: 6px;
+  font-size: 10px; color: var(--text3);
+}
+.violation-tag {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.3px;
+}
+.tag-active { background: var(--red-glow); color: var(--red); }
+.tag-expired { background: var(--green-glow); color: var(--green); }
+
+/* Action buttons */
+.action-row {
+  display: flex; gap: 8px; margin-top: 8px;
+}
+.btn {
+  padding: 7px 14px;
+  border: none; border-radius: 8px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px; font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn:active { transform: scale(0.95); }
+.btn-danger { background: var(--red-glow); color: var(--red); border: 1px solid rgba(244,63,94,0.2); }
+.btn-warn { background: var(--orange-glow); color: var(--orange); border: 1px solid rgba(251,146,60,0.2); }
+.btn-mute { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid rgba(168,85,247,0.2); }
+.btn-success { background: var(--green-glow); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: #0a0e17; font-weight: 700;
+}
+
+/* Log items */
+.log-item {
+  display: flex; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.log-item:last-child { border-bottom: none; }
+.log-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 5px; flex-shrink: 0;
+}
+.dot-ban { background: var(--red); box-shadow: 0 0 8px var(--red-glow); }
+.dot-mute { background: #a855f7; box-shadow: 0 0 8px rgba(168,85,247,0.3); }
+.dot-warn { background: var(--orange); box-shadow: 0 0 8px var(--orange-glow); }
+.dot-unban { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
+.log-text { font-size: 12px; line-height: 1.5; }
+.log-action { font-weight: 600; }
+.log-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* Search */
+.search-box {
+  display: flex; gap: 8px; margin-bottom: 14px;
+}
+.search-input {
+  flex:1; padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-input::placeholder { color: var(--text3); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: none; align-items: flex-end; justify-content: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  width: 100%; max-width: 500px;
+  background: var(--bg2);
+  border-radius: 20px 20px 0 0;
+  padding: 20px 16px 30px;
+  animation: slideUp 0.3s ease;
+}
+@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
+.modal h3 {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 16px; margin-bottom: 16px;
+  color: var(--text);
+}
+.modal-field {
+  margin-bottom: 12px;
+}
+.modal-label {
+  font-size: 11px; color: var(--text3);
+  font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.5px; margin-bottom: 6px;
+}
+.modal-input, .modal-select, .modal-textarea {
+  width: 100%; padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+.modal-textarea { resize: vertical; min-height: 60px; }
+.modal-select option { background: var(--bg2); }
+.modal-actions {
+  display: flex; gap: 8px; margin-top: 16px;
+}
+.modal-actions .btn { flex:1; padding: 12px; font-size: 13px; }
+
+/* Section title */
+.section-title {
+  font-family: 'Unbounded', sans-serif;
+  font-size: 13px; font-weight: 600;
+  color: var(--text2);
+  margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::after {
+  content:''; flex:1; height:1px;
+  background: var(--border);
+}
+
+/* Period selector */
+.period-row {
+  display: flex; gap: 6px; margin-bottom: 14px;
+}
+.period-btn {
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text3);
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px; font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.period-btn.active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center; padding: 40px 20px;
+  color: var(--text3);
+}
+.empty-icon { font-size: 40px; margin-bottom: 10px; }
+.empty-text { font-size: 13px; }
+
+/* Scroll */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 4px; }
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 80px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 12px; font-weight: 600;
+  color: var(--accent);
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 300;
+  white-space: nowrap;
+}
+.toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
+
+/* User quick-action row */
+.user-actions {
+  display: flex; gap: 6px; margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+/* Filter tags */
+.filter-row {
+  display: flex; gap: 6px; margin-bottom: 12px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.filter-tag {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text3);
+  font-family: 'Montserrat', sans-serif;
+}
+.filter-tag.active {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Pulse animation */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.loading { animation: pulse 1.5s infinite; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-top">
+    <div class="shield-icon">🛡️</div>
+    <div>
+      <h1>Вартовий Чату</h1>
+      <div class="header-sub">Панель модерації · <span class="chat-name" id="chatName">Завантаження...</span></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('activity')">
+      <span class="tab-icon">📊</span>Активність
+    </button>
+    <button class="tab" onclick="switchTab('manage')">
+      <span class="tab-icon">⚖️</span>Керування
+    </button>
+    <button class="tab" onclick="switchTab('warns')">
+      <span class="tab-icon">⚠️</span>Варни
+    </button>
+    <button class="tab" onclick="switchTab('logs')">
+      <span class="tab-icon">📋</span>Логи
+    </button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== PAGE: ACTIVITY ===== -->
+<div class="content">
+<div class="page active" id="page-activity">
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--accent)" id="totalMessages">0</div>
+      <div class="stat-label">Повідомлень</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--green)" id="totalUsers">0</div>
+      <div class="stat-label">Учасників</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--orange)" id="todayMessages">0</div>
+      <div class="stat-label">Сьогодні</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--yellow)" id="activeNow">0</div>
+      <div class="stat-label">Зараз онлайн</div>
+    </div>
+  </div>
+
+  <div class="period-row">
+    <button class="period-btn active" onclick="setPeriod('today',this)">Сьогодні</button>
+    <button class="period-btn" onclick="setPeriod('week',this)">Тиждень</button>
+    <button class="period-btn" onclick="setPeriod('month',this)">Місяць</button>
+    <button class="period-btn" onclick="setPeriod('all',this)">Весь час</button>
+  </div>
+
+  <div class="section-title">🏆 Топ активних</div>
+  <div id="activityList"></div>
+</div>
+
+<!-- ===== PAGE: MANAGE ===== -->
+<div class="page" id="page-manage">
+  <div class="search-box">
+    <input class="search-input" id="manageSearch" placeholder="🔍 Пошук за ім'ям..." oninput="filterManage()">
+  </div>
+
+  <div class="user-actions">
+    <button class="btn btn-danger" onclick="openModal('ban')">🚫 Бан</button>
+    <button class="btn btn-mute" onclick="openModal('mute')">🔇 Мут</button>
+    <button class="btn btn-warn" onclick="openModal('warn')">⚠️ Варн</button>
+    <button class="btn btn-success" onclick="openModal('unban')">✅ Розбан</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value" style="color:var(--red)" id="totalBans">0</div>
+      <div class="stat-label">Активних банів</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" style="color:#a855f7" id="totalMutes">0</div>
+      <div class="stat-label">Активних мутів</div>
+    </div>
+  </div>
+
+  <div class="section-title">Активні обмеження</div>
+  <div id="manageList"></div>
+</div>
+
+<!-- ===== PAGE: WARNS ===== -->
+<div class="page" id="page-warns">
+  <div class="search-box">
+    <input class="search-input" id="warnSearch" placeholder="🔍 Пошук порушника..." oninput="filterWarns()">
+  </div>
+
+  <div class="filter-row">
+    <button class="filter-tag active" onclick="setWarnFilter('all',this)">Всі</button>
+    <button class="filter-tag" onclick="setWarnFilter('warn',this)">⚠️ Варни</button>
+    <button class="filter-tag" onclick="setWarnFilter('ban',this)">🚫 Бани</button>
+    <button class="filter-tag" onclick="setWarnFilter('mute',this)">🔇 Мути</button>
+    <button class="filter-tag" onclick="setWarnFilter('active',this)">Активні</button>
+  </div>
+
+  <div id="warnsList"></div>
+</div>
+
+<!-- ===== PAGE: LOGS ===== -->
+<div class="page" id="page-logs">
+  <div class="filter-row">
+    <button class="filter-tag active" onclick="setLogFilter('all',this)">Всі</button>
+    <button class="filter-tag" onclick="setLogFilter('ban',this)">🚫 Бан</button>
+    <button class="filter-tag" onclick="setLogFilter('unban',this)">✅ Розбан</button>
+    <button class="filter-tag" onclick="setLogFilter('mute',this)">🔇 Мут</button>
+    <button class="filter-tag" onclick="setLogFilter('warn',this)">⚠️ Варн</button>
+    <button class="filter-tag" onclick="setLogFilter('delete',this)">🗑 Видалення</button>
+  </div>
+
+  <div class="card" id="logsCard">
+    <div id="logsList"></div>
+  </div>
+</div>
+</div>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent">
+    <h3 id="modalTitle">Дія</h3>
+    <div class="modal-field">
+      <div class="modal-label">Користувач (ID або @username)</div>
+      <input class="modal-input" id="modalUser" placeholder="Введіть ID або юзернейм">
+    </div>
+    <div class="modal-field" id="modalReasonField">
+      <div class="modal-label">Причина</div>
+      <textarea class="modal-textarea" id="modalReason" placeholder="Опишіть причину..."></textarea>
+    </div>
+    <div class="modal-field" id="modalDurationField">
+      <div class="modal-label">Тривалість</div>
+      <select class="modal-select" id="modalDuration">
+        <option value="1h">1 година</option>
+        <option value="6h">6 годин</option>
+        <option value="24h">24 години</option>
+        <option value="3d">3 дні</option>
+        <option value="7d">7 днів</option>
+        <option value="30d">30 днів</option>
+        <option value="forever">Назавжди</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="modalSubmit" onclick="submitAction()">Підтвердити</button>
+      <button class="btn" style="background:var(--bg3);color:var(--text2)" onclick="closeModal()">Скасувати</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Firebase Config =====
+// 🔴 ЗАМІНИ НА СВОЇ ДАНІ:
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "vartoviy-chat.firebaseapp.com",
+  databaseURL: "https://vartoviy-chat-default-rtdb.firebaseio.com",
+  projectId: "vartoviy-chat",
+  storageBucket: "vartoviy-chat.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "YOUR_APP_ID"
+};
+
+let db;
+let tg = window.Telegram && window.Telegram.WebApp;
+let currentUser = null;
+let chatId = null;
+let isAdmin = false;
+
+// ===== DEMO DATA =====
+const DEMO = {
+  users: [
+    { id: 1, name: "Олександр", username: "oleksandr_ua", messages: 1247, lastActive: Date.now() - 120000 },
+    { id: 2, name: "Марія", username: "maria_k", messages: 983, lastActive: Date.now() - 300000 },
+    { id: 3, name: "Дмитро", username: "dmytro_dev", messages: 856, lastActive: Date.now() - 600000 },
+    { id: 4, name: "Анна", username: "anna_sun", messages: 724, lastActive: Date.now() - 1800000 },
+    { id: 5, name: "Іван", username: "ivan_33", messages: 612, lastActive: Date.now() - 3600000 },
+    { id: 6, name: "Вікторія", username: "vika_v", messages: 489, lastActive: Date.now() - 7200000 },
+    { id: 7, name: "Артем", username: "artem_pro", messages: 367, lastActive: Date.now() - 86400000 },
+    { id: 8, name: "Софія", username: "sofia_ua", messages: 245, lastActive: Date.now() - 172800000 },
+  ],
+  restrictions: [
+    { id: 101, userId: 9, name: "Спамер_228", type: "ban", reason: "Масовий спам рекламою", by: "Олександр", date: Date.now() - 3600000, duration: "forever", active: true },
+    { id: 102, userId: 10, name: "Тролль", type: "mute", reason: "Образи учасників чату", by: "Марія", date: Date.now() - 7200000, duration: "24h", active: true },
+    { id: 103, userId: 11, name: "НовийЮзер", type: "warn", reason: "Нецензурна лексика", by: "Олександр", date: Date.now() - 86400000, count: 2, active: true },
+    { id: 104, userId: 12, name: "FloodMaster", type: "mute", reason: "Флуд стікерами", by: "Дмитро", date: Date.now() - 172800000, duration: "6h", active: false },
+    { id: 105, userId: 13, name: "Реклама_Бот", type: "ban", reason: "Рекламний бот", by: "Олександр", date: Date.now() - 259200000, duration: "forever", active: true },
+    { id: 106, userId: 14, name: "angry_user", type: "warn", reason: "Погрози іншим учасникам", by: "Марія", date: Date.now() - 345600000, count: 3, active: true },
+  ],
+  logs: [
+    { action: "ban", target: "Спамер_228", by: "Олександр", reason: "Масовий спам рекламою", time: Date.now() - 3600000 },
+    { action: "mute", target: "Тролль", by: "Марія", reason: "Образи учасників", time: Date.now() - 7200000, duration: "24h" },
+    { action: "warn", target: "НовийЮзер", by: "Олександр", reason: "Нецензурна лексика (2/3)", time: Date.now() - 86400000 },
+    { action: "delete", target: "FloodMaster", by: "Дмитро", reason: "Видалено 47 стікерів", time: Date.now() - 90000000 },
+    { action: "mute", target: "FloodMaster", by: "Дмитро", reason: "Флуд стікерами", time: Date.now() - 172800000, duration: "6h" },
+    { action: "ban", target: "Реклама_Бот", by: "Олександр", reason: "Рекламний бот", time: Date.now() - 259200000 },
+    { action: "warn", target: "angry_user", by: "Марія", reason: "Погрози (3/3)", time: Date.now() - 345600000 },
+    { action: "unban", target: "old_spammer", by: "Олександр", reason: "Вирішив виправитись", time: Date.now() - 432000000 },
+    { action: "delete", target: "anonymous", by: "Марія", reason: "Видалено NSFW контент", time: Date.now() - 518400000 },
+    { action: "warn", target: "НовийЮзер", by: "Олександр", reason: "Нецензурна лексика (1/3)", time: Date.now() - 604800000 },
+  ]
+};
+
+// ===== INIT =====
+function init() {
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+  } catch(e) {
+    console.log("Firebase не підключено, демо-режим");
+  }
+
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    tg.setHeaderColor('#0a0e17');
+    tg.setBackgroundColor('#0a0e17');
+    currentUser = tg.initDataUnsafe?.user;
+    chatId = tg.initDataUnsafe?.start_param || 'demo';
+  }
+
+  document.getElementById('chatName').textContent = chatId === 'demo' ? 'Демо-чат' : `Чат #${chatId}`;
+  isAdmin = true; // В продакшені — перевірка через Firebase
+
+  renderActivity();
+  renderManage();
+  renderWarns();
+  renderLogs();
+}
+
+// ===== TABS =====
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('page-' + tab).classList.add('active');
+}
+
+// ===== ACTIVITY =====
+let currentPeriod = 'today';
+
+function setPeriod(period, btn) {
+  currentPeriod = period;
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderActivity();
+}
+
+function renderActivity() {
+  const users = [...DEMO.users].sort((a,b) => b.messages - a.messages);
+  const maxMsgs = users[0]?.messages || 1;
+  const total = users.reduce((s,u) => s + u.messages, 0);
+  const online = users.filter(u => Date.now() - u.lastActive < 600000).length;
+
+  document.getElementById('totalMessages').textContent = total.toLocaleString();
+  document.getElementById('totalUsers').textContent = users.length;
+  document.getElementById('todayMessages').textContent = Math.floor(total * 0.12);
+  document.getElementById('activeNow').textContent = online;
+
+  const list = document.getElementById('activityList');
+  list.innerHTML = users.map((u, i) => {
+    const cls = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const pct = Math.round((u.messages / maxMsgs) * 100);
+    const ago = timeAgo(u.lastActive);
+    return `
+      <div class="rank-item ${cls}">
+        <div class="rank-pos">${i+1}</div>
+        <div class="rank-info">
+          <div class="rank-name">${u.name}</div>
+          <div class="rank-stats">@${u.username} · ${ago}</div>
+          <div class="rank-bar"><div class="rank-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="rank-msgs">${u.messages}</div>
+      </div>`;
+  }).join('');
+}
+
+// ===== MANAGE =====
+function renderManage() {
+  const active = DEMO.restrictions.filter(r => r.active);
+  const bans = active.filter(r => r.type === 'ban').length;
+  const mutes = active.filter(r => r.type === 'mute').length;
+
+  document.getElementById('totalBans').textContent = bans;
+  document.getElementById('totalMutes').textContent = mutes;
+
+  renderManageList(active);
+}
+
+function renderManageList(items) {
+  const list = document.getElementById('manageList');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">✨</div><div class="empty-text">Немає активних обмежень</div></div>';
+    return;
+  }
+  list.innerHTML = items.map(r => {
+    const badge = r.type === 'ban' ? 'badge-ban' : r.type === 'mute' ? 'badge-mute' : 'badge-warn';
+    const icon = r.type === 'ban' ? '🚫' : r.type === 'mute' ? '🔇' : '⚠️';
+    const typeLabel = r.type === 'ban' ? 'Бан' : r.type === 'mute' ? 'Мут' : `Варн ${r.count || 1}/3`;
+    const durText = r.duration === 'forever' ? 'Назавжди' : r.duration || '';
+    return `
+      <div class="violation-item">
+        <div class="violation-badge ${badge}">${icon}</div>
+        <div class="violation-info">
+          <div class="violation-name">${r.name} <span class="violation-tag ${r.active ? 'tag-active' : 'tag-expired'}">${r.active ? 'Активно' : 'Закінч.'}</span></div>
+          <div class="violation-reason">${typeLabel} — ${r.reason}</div>
+          <div class="violation-meta">
+            <span>👤 ${r.by}</span>
+            <span>⏱ ${durText}</span>
+            <span>${timeAgo(r.date)}</span>
+          </div>
+          ${r.active && (r.type === 'ban' || r.type === 'mute') ? `
+            <div class="action-row">
+              <button class="btn btn-success" onclick="removeRestriction(${r.id})">✅ Зняти</button>
+            </div>` : ''}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function filterManage() {
+  const q = document.getElementById('manageSearch').value.toLowerCase();
+  const filtered = DEMO.restrictions.filter(r => r.active && r.name.toLowerCase().includes(q));
+  renderManageList(filtered);
+}
+
+// ===== WARNS =====
+let warnFilter = 'all';
+
+function setWarnFilter(filter, btn) {
+  warnFilter = filter;
+  document.querySelectorAll('#page-warns .filter-tag').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderWarns();
+}
+
+function renderWarns() {
+  let items = [...DEMO.restrictions];
+  const q = document.getElementById('warnSearch')?.value?.toLowerCase() || '';
+
+  if (warnFilter !== 'all') {
+    if (warnFilter === 'active') items = items.filter(r => r.active);
+    else items = items.filter(r => r.type === warnFilter);
+  }
+  if (q) items = items.filter(r => r.name.toLowerCase().includes(q));
+
+  const list = document.getElementById('warnsList');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">Порушників не знайдено</div></div>';
+    return;
+  }
+  list.innerHTML = items.map(r => {
+    const badge = r.type === 'ban' ? 'badge-ban' : r.type === 'mute' ? 'badge-mute' : 'badge-warn';
+    const icon = r.type === 'ban' ? '🚫' : r.type === 'mute' ? '🔇' : '⚠️';
+    const typeLabel = r.type === 'ban' ? 'Бан' : r.type === 'mute' ? 'Мут' : `Варн ${r.count || 1}/3`;
+    return `
+      <div class="violation-item">
+        <div class="violation-badge ${badge}">${icon}</div>
+        <div class="violation-info">
+          <div class="violation-name">${r.name} <span class="violation-tag ${r.active ? 'tag-active' : 'tag-expired'}">${r.active ? 'Активно' : 'Закінч.'}</span></div>
+          <div class="violation-reason">${typeLabel} — ${r.reason}</div>
+          <div class="violation-meta">
+            <span>👤 ${r.by}</span>
+            <span>${timeAgo(r.date)}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function filterWarns() { renderWarns(); }
+
+// ===== LOGS =====
+let logFilter = 'all';
+
+function setLogFilter(filter, btn) {
+  logFilter = filter;
+  document.querySelectorAll('#page-logs .filter-tag').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  renderLogs();
+}
+
+function renderLogs() {
+  let items = [...DEMO.logs];
+  if (logFilter !== 'all') items = items.filter(l => l.action === logFilter);
+
+  const list = document.getElementById('logsList');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Логів не знайдено</div></div>';
+    return;
+  }
+  list.innerHTML = items.map(l => {
+    const dot = l.action === 'ban' ? 'dot-ban' : l.action === 'mute' ? 'dot-mute' : l.action === 'warn' ? 'dot-warn' : l.action === 'unban' ? 'dot-unban' : 'dot-warn';
+    const actionText = {
+      ban: '🚫 забанив', mute: '🔇 замутив', warn: '⚠️ попередив',
+      unban: '✅ розбанив', delete: '🗑 видалив повідомлення'
+    }[l.action] || l.action;
+
+    return `
+      <div class="log-item">
+        <div class="log-dot ${dot}"></div>
+        <div>
+          <div class="log-text">
+            <span class="log-action">${l.by}</span> ${actionText} <span class="log-action">${l.target}</span>
+          </div>
+          <div class="log-time">${l.reason}${l.duration ? ' · ' + l.duration : ''} · ${timeAgo(l.time)}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ===== MODAL =====
+let currentAction = '';
+
+function openModal(action) {
+  currentAction = action;
+  const overlay = document.getElementById('modalOverlay');
+  const titles = { ban: '🚫 Забанити', mute: '🔇 Замутити', warn: '⚠️ Попередити', unban: '✅ Розбанити' };
+  document.getElementById('modalTitle').textContent = titles[action] || 'Дія';
+  document.getElementById('modalDurationField').style.display = (action === 'warn' || action === 'unban') ? 'none' : 'block';
+  document.getElementById('modalReasonField').style.display = action === 'unban' ? 'none' : 'block';
+  document.getElementById('modalUser').value = '';
+  document.getElementById('modalReason').value = '';
+  overlay.classList.add('show');
+}
+
+function closeModal(e) {
+  if (e && e.target !== document.getElementById('modalOverlay')) return;
+  document.getElementById('modalOverlay').classList.remove('show');
+}
+
+function submitAction() {
+  const user = document.getElementById('modalUser').value.trim();
+  const reason = document.getElementById('modalReason').value.trim();
+  const duration = document.getElementById('modalDuration').value;
+
+  if (!user) { showToast('❌ Вкажіть користувача!'); return; }
+  if (currentAction !== 'unban' && !reason) { showToast('❌ Вкажіть причину!'); return; }
+
+  // Add to demo data
+  const newRestriction = {
+    id: Date.now(),
+    userId: Date.now(),
+    name: user,
+    type: currentAction === 'unban' ? 'ban' : currentAction,
+    reason: reason || 'Розбан',
+    by: currentUser?.first_name || 'Модератор',
+    date: Date.now(),
+    duration: currentAction === 'warn' ? '' : duration,
+    active: currentAction !== 'unban',
+    count: currentAction === 'warn' ? 1 : undefined
+  };
+
+  if (currentAction !== 'unban') {
+    DEMO.restrictions.unshift(newRestriction);
+  }
+
+  DEMO.logs.unshift({
+    action: currentAction,
+    target: user,
+    by: currentUser?.first_name || 'Модератор',
+    reason: reason || 'Розбан',
+    time: Date.now(),
+    duration: currentAction === 'warn' ? '' : duration
+  });
+
+  // Save to Firebase if connected
+  if (db) {
+    try {
+      const ref = db.ref(`chats/${chatId}`);
+      ref.child('restrictions').push(newRestriction);
+      ref.child('logs').push(DEMO.logs[0]);
+    } catch(e) { console.log('Firebase write error:', e); }
+  }
+
+  const msgs = { ban: '🚫 Користувача забанено!', mute: '🔇 Користувача замутовано!', warn: '⚠️ Попередження видано!', unban: '✅ Користувача розбановано!' };
+  showToast(msgs[currentAction]);
+
+  closeModal();
+  renderManage();
+  renderWarns();
+  renderLogs();
+}
+
+function removeRestriction(id) {
+  const r = DEMO.restrictions.find(x => x.id === id);
+  if (r) {
+    r.active = false;
+    DEMO.logs.unshift({
+      action: r.type === 'ban' ? 'unban' : 'unmute',
+      target: r.name,
+      by: currentUser?.first_name || 'Модератор',
+      reason: 'Обмеження знято',
+      time: Date.now()
+    });
+    showToast('✅ Обмеження знято!');
+    renderManage();
+    renderWarns();
+    renderLogs();
+  }
+}
+
+// ===== UTILS =====
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'щойно';
+  if (mins < 60) return `${mins} хв тому`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} год тому`;
+  const days = Math.floor(hrs / 24);
+  return `${days} дн тому`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Init
+init();
+</script>
+</body>
+</html>

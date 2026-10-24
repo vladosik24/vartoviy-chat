@@ -2,1104 +2,520 @@
 <html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Вартовий Чату</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Вартовий чату — панель</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root {
-  --bg: #0a0e17;
-  --bg2: #111827;
-  --bg3: #1a2236;
-  --accent: #22d3ee;
-  --accent2: #06b6d4;
-  --accent-glow: rgba(34,211,238,0.15);
-  --red: #f43f5e;
-  --red-glow: rgba(244,63,94,0.15);
-  --orange: #fb923c;
-  --orange-glow: rgba(251,146,60,0.15);
-  --green: #34d399;
-  --green-glow: rgba(52,211,153,0.15);
-  --yellow: #fbbf24;
-  --text: #e2e8f0;
-  --text2: #94a3b8;
-  --text3: #64748b;
-  --border: rgba(255,255,255,0.06);
-  --card: linear-gradient(135deg, #131b2e 0%, #0f1624 100%);
-  --radius: 14px;
+:root{
+  --bg:#070b14;--card:rgba(255,255,255,.045);--card2:rgba(255,255,255,.075);--line:rgba(255,255,255,.08);
+  --tx:#e8eefc;--tx2:#9aa8c7;--tx3:#65748f;
+  --c1:#22d3ee;--c2:#818cf8;--c3:#f472b6;--ok:#34d399;--warn:#fbbf24;--bad:#fb7185;--r:18px;
+  --safe-b:env(safe-area-inset-bottom,0px);
 }
-* { margin:0; padding:0; box-sizing:border-box; }
-body {
-  font-family: 'Montserrat', sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-body::before {
-  content:'';
-  position: fixed;
-  top: -50%; left: -50%;
-  width: 200%; height: 200%;
-  background: radial-gradient(ellipse at 30% 20%, rgba(34,211,238,0.04) 0%, transparent 50%),
-              radial-gradient(ellipse at 70% 80%, rgba(244,63,94,0.03) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* Header */
-.header {
-  position: sticky; top:0; z-index: 100;
-  background: rgba(10,14,23,0.85);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--border);
-  padding: 14px 16px 10px;
-}
-.header-top {
-  display: flex; align-items: center; gap: 10px; margin-bottom: 12px;
-}
-.shield-icon {
-  width: 36px; height: 36px;
-  background: linear-gradient(135deg, var(--accent), #0891b2);
-  border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 18px;
-  box-shadow: 0 0 20px rgba(34,211,238,0.2);
-}
-.header h1 {
-  font-family: 'Unbounded', sans-serif;
-  font-size: 17px; font-weight: 800;
-  background: linear-gradient(135deg, var(--accent), #67e8f9);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  letter-spacing: -0.3px;
-}
-.header-sub {
-  font-size: 11px; color: var(--text3); font-weight: 500;
-}
-.chat-name {
-  color: var(--accent2); font-weight: 600;
-}
-
-/* Tabs */
-.tabs {
-  display: flex; gap: 4px;
-  background: rgba(255,255,255,0.03);
-  border-radius: 10px;
-  padding: 3px;
-}
-.tab {
-  flex:1; padding: 8px 4px;
-  border: none; background: transparent;
-  color: var(--text3);
-  font-family: 'Montserrat', sans-serif;
-  font-size: 10.5px; font-weight: 600;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.3s;
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-}
-.tab-icon { font-size: 16px; }
-.tab.active {
-  background: var(--accent-glow);
-  color: var(--accent);
-  box-shadow: 0 0 15px rgba(34,211,238,0.1);
-}
-
-/* Content */
-.content {
-  position: relative; z-index: 1;
-  padding: 12px 14px 100px;
-}
-.page { display: none; animation: fadeIn 0.3s ease; }
-.page.active { display: block; }
-@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-
-/* Cards */
-.card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 14px;
-  margin-bottom: 10px;
-  transition: transform 0.2s;
-}
-.card:active { transform: scale(0.98); }
-
-/* Activity Rating */
-.rank-item {
-  display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 8px;
-  position: relative;
-  overflow: hidden;
-}
-.rank-item::before {
-  content:'';
-  position: absolute; left:0; top:0; bottom:0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-}
-.rank-item.gold::before { background: var(--yellow); }
-.rank-item.silver::before { background: #94a3b8; }
-.rank-item.bronze::before { background: #cd7f32; }
-.rank-pos {
-  font-family: 'Unbounded', sans-serif;
-  font-size: 18px; font-weight: 800;
-  min-width: 28px; text-align: center;
-}
-.rank-item.gold .rank-pos { color: var(--yellow); }
-.rank-item.silver .rank-pos { color: #94a3b8; }
-.rank-item.bronze .rank-pos { color: #cd7f32; }
-.rank-info { flex:1; }
-.rank-name { font-weight: 600; font-size: 14px; }
-.rank-stats { font-size: 11px; color: var(--text3); margin-top: 2px; }
-.rank-msgs {
-  font-family: 'Unbounded', sans-serif;
-  font-size: 14px; font-weight: 600;
-  color: var(--accent);
-}
-.rank-bar {
-  height: 3px; background: rgba(255,255,255,0.05);
-  border-radius: 2px; margin-top: 6px; overflow: hidden;
-}
-.rank-bar-fill {
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent2));
-  border-radius: 2px;
-  transition: width 0.8s ease;
-}
-
-/* Stats row */
-.stats-row {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  margin-bottom: 14px;
-}
-.stat-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px;
-  text-align: center;
-}
-.stat-value {
-  font-family: 'Unbounded', sans-serif;
-  font-size: 22px; font-weight: 800;
-}
-.stat-label {
-  font-size: 10px; color: var(--text3);
-  font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.5px; margin-top: 2px;
-}
-
-/* Warn / Ban items */
-.violation-item {
-  display: flex; align-items: flex-start; gap: 12px;
-  padding: 12px 14px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  margin-bottom: 8px;
-}
-.violation-badge {
-  min-width: 38px; height: 38px;
-  border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 16px; font-weight: 700;
-}
-.badge-warn {
-  background: var(--orange-glow);
-  border: 1px solid rgba(251,146,60,0.2);
-  color: var(--orange);
-}
-.badge-ban {
-  background: var(--red-glow);
-  border: 1px solid rgba(244,63,94,0.2);
-  color: var(--red);
-}
-.badge-mute {
-  background: rgba(168,85,247,0.15);
-  border: 1px solid rgba(168,85,247,0.2);
-  color: #a855f7;
-}
-.violation-info { flex:1; }
-.violation-name { font-weight: 600; font-size: 13px; }
-.violation-reason { font-size: 11px; color: var(--text3); margin-top: 2px; }
-.violation-meta {
-  display: flex; gap: 8px; margin-top: 6px;
-  font-size: 10px; color: var(--text3);
-}
-.violation-tag {
-  padding: 2px 7px;
-  border-radius: 6px;
-  font-size: 9px; font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.3px;
-}
-.tag-active { background: var(--red-glow); color: var(--red); }
-.tag-expired { background: var(--green-glow); color: var(--green); }
-
-/* Action buttons */
-.action-row {
-  display: flex; gap: 8px; margin-top: 8px;
-}
-.btn {
-  padding: 7px 14px;
-  border: none; border-radius: 8px;
-  font-family: 'Montserrat', sans-serif;
-  font-size: 11px; font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.btn:active { transform: scale(0.95); }
-.btn-danger { background: var(--red-glow); color: var(--red); border: 1px solid rgba(244,63,94,0.2); }
-.btn-warn { background: var(--orange-glow); color: var(--orange); border: 1px solid rgba(251,146,60,0.2); }
-.btn-mute { background: rgba(168,85,247,0.15); color: #a855f7; border: 1px solid rgba(168,85,247,0.2); }
-.btn-success { background: var(--green-glow); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
-.btn-primary {
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  color: #0a0e17; font-weight: 700;
-}
-
-/* Log items */
-.log-item {
-  display: flex; gap: 10px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  position: relative;
-}
-.log-item:last-child { border-bottom: none; }
-.log-dot {
-  width: 8px; height: 8px;
-  border-radius: 50%;
-  margin-top: 5px; flex-shrink: 0;
-}
-.dot-ban { background: var(--red); box-shadow: 0 0 8px var(--red-glow); }
-.dot-mute { background: #a855f7; box-shadow: 0 0 8px rgba(168,85,247,0.3); }
-.dot-warn { background: var(--orange); box-shadow: 0 0 8px var(--orange-glow); }
-.dot-unban { background: var(--green); box-shadow: 0 0 8px var(--green-glow); }
-.log-text { font-size: 12px; line-height: 1.5; }
-.log-action { font-weight: 600; }
-.log-time { font-size: 10px; color: var(--text3); margin-top: 2px; }
-
-/* Search */
-.search-box {
-  display: flex; gap: 8px; margin-bottom: 14px;
-}
-.search-input {
-  flex:1; padding: 10px 14px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
-  font-family: 'Montserrat', sans-serif;
-  font-size: 13px;
-  outline: none;
-  transition: border-color 0.2s;
-}
-.search-input:focus { border-color: var(--accent); }
-.search-input::placeholder { color: var(--text3); }
-
-/* Modal */
-.modal-overlay {
-  position: fixed; top:0; left:0; right:0; bottom:0;
-  background: rgba(0,0,0,0.7);
-  backdrop-filter: blur(8px);
-  z-index: 200;
-  display: none; align-items: flex-end; justify-content: center;
-}
-.modal-overlay.show { display: flex; }
-.modal {
-  width: 100%; max-width: 500px;
-  background: var(--bg2);
-  border-radius: 20px 20px 0 0;
-  padding: 20px 16px 30px;
-  animation: slideUp 0.3s ease;
-}
-@keyframes slideUp { from { transform:translateY(100%); } to { transform:translateY(0); } }
-.modal h3 {
-  font-family: 'Unbounded', sans-serif;
-  font-size: 16px; margin-bottom: 16px;
-  color: var(--text);
-}
-.modal-field {
-  margin-bottom: 12px;
-}
-.modal-label {
-  font-size: 11px; color: var(--text3);
-  font-weight: 600; text-transform: uppercase;
-  letter-spacing: 0.5px; margin-bottom: 6px;
-}
-.modal-input, .modal-select, .modal-textarea {
-  width: 100%; padding: 10px 14px;
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text);
-  font-family: 'Montserrat', sans-serif;
-  font-size: 13px;
-  outline: none;
-}
-.modal-textarea { resize: vertical; min-height: 60px; }
-.modal-select option { background: var(--bg2); }
-.modal-actions {
-  display: flex; gap: 8px; margin-top: 16px;
-}
-.modal-actions .btn { flex:1; padding: 12px; font-size: 13px; }
-
-/* Section title */
-.section-title {
-  font-family: 'Unbounded', sans-serif;
-  font-size: 13px; font-weight: 600;
-  color: var(--text2);
-  margin-bottom: 10px;
-  display: flex; align-items: center; gap: 8px;
-}
-.section-title::after {
-  content:''; flex:1; height:1px;
-  background: var(--border);
-}
-
-/* Period selector */
-.period-row {
-  display: flex; gap: 6px; margin-bottom: 14px;
-}
-.period-btn {
-  padding: 6px 12px;
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  color: var(--text3);
-  font-family: 'Montserrat', sans-serif;
-  font-size: 11px; font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.period-btn.active {
-  background: var(--accent-glow);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* Empty state */
-.empty-state {
-  text-align: center; padding: 40px 20px;
-  color: var(--text3);
-}
-.empty-icon { font-size: 40px; margin-bottom: 10px; }
-.empty-text { font-size: 13px; }
-
-/* Scroll */
-::-webkit-scrollbar { width: 4px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--text3); border-radius: 4px; }
-
-/* Toast */
-.toast {
-  position: fixed; bottom: 80px; left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  background: var(--bg3);
-  border: 1px solid var(--border);
-  padding: 10px 20px;
-  border-radius: 10px;
-  font-size: 12px; font-weight: 600;
-  color: var(--accent);
-  opacity: 0;
-  transition: all 0.3s;
-  z-index: 300;
-  white-space: nowrap;
-}
-.toast.show { opacity:1; transform: translateX(-50%) translateY(0); }
-
-/* User quick-action row */
-.user-actions {
-  display: flex; gap: 6px; margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-
-/* Filter tags */
-.filter-row {
-  display: flex; gap: 6px; margin-bottom: 12px;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
-.filter-tag {
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-size: 11px; font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: all 0.2s;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text3);
-  font-family: 'Montserrat', sans-serif;
-}
-.filter-tag.active {
-  background: var(--accent-glow);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* Pulse animation */
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-.loading { animation: pulse 1.5s infinite; }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--tx);font-family:'Manrope',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+body::before,body::after{content:'';position:fixed;width:70vw;height:70vw;border-radius:50%;filter:blur(90px);opacity:.28;z-index:0;pointer-events:none}
+body::before{background:#0891b2;top:-25vw;left:-20vw;animation:drift 18s ease-in-out infinite alternate}
+body::after{background:#6d28d9;bottom:-30vw;right:-25vw;animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(8vw,6vw) scale(1.12)}}
+.app{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:0 14px calc(92px + var(--safe-b))}
+header{position:sticky;top:0;z-index:20;margin:0 -14px;padding:14px 16px 10px;background:linear-gradient(180deg,rgba(7,11,20,.96),rgba(7,11,20,.72));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+.hrow{display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--c1),var(--c2));display:grid;place-items:center;font-size:21px;box-shadow:0 6px 24px rgba(34,211,238,.28);flex-shrink:0}
+.htitle{flex:1;min-width:0}
+.htitle h1{font-family:'Unbounded',sans-serif;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.htitle div{font-size:11px;color:var(--tx3);margin-top:3px;font-weight:600}
+.pill{font-size:10px;font-weight:800;letter-spacing:.4px;padding:5px 9px;border-radius:99px;text-transform:uppercase;white-space:nowrap}
+.pill.mod{background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.3)}
+.pill.pub{background:rgba(129,140,248,.14);color:var(--c2);border:1px solid rgba(129,140,248,.3)}
+.pill.demo{background:rgba(251,191,36,.14);color:var(--warn);border:1px solid rgba(251,191,36,.3)}
+.banner{margin:12px 0 0;padding:11px 14px;border-radius:14px;font-size:12px;line-height:1.5;font-weight:600;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);color:#fde68a}
+.view{display:none;animation:in .35s ease}
+.view.active{display:block}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-top:12px;backdrop-filter:blur(8px)}
+.card h3{font-family:'Unbounded',sans-serif;font-size:12px;font-weight:600;color:var(--tx2);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h3 small{margin-left:auto;font-family:'Manrope';font-size:10px;color:var(--tx3);font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi .v{font-family:'Unbounded',sans-serif;font-size:22px;font-weight:700;line-height:1.1}
+.kpi .l{font-size:11px;color:var(--tx3);font-weight:700;margin-top:6px}
+.kpi .d{font-size:11px;font-weight:800;margin-top:6px}
+.up{color:var(--ok)}.down{color:var(--bad)}.flat{color:var(--tx3)}
+.hero{display:flex;gap:16px;align-items:center}
+.ring{position:relative;width:118px;height:118px;flex-shrink:0}
+.ring svg{transform:rotate(-90deg)}
+.ring .rv{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .rv b{font-family:'Unbounded',sans-serif;font-size:28px;display:block;line-height:1}
+.ring .rv span{font-size:9px;color:var(--tx3);font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.hinfo{flex:1;min-width:0}
+.hinfo .hl{font-size:11px;color:var(--tx3);font-weight:800;text-transform:uppercase;letter-spacing:.5px}
+.hinfo .hs{font-family:'Unbounded',sans-serif;font-size:17px;font-weight:700;margin:5px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:11px;font-weight:700;padding:6px 10px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--tx2)}
+.chip b{color:var(--tx)}
+.bar{height:7px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c1),var(--c2));width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.brow{margin-bottom:12px}
+.brow:last-child{margin-bottom:0}
+.brow .bt{display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:6px}
+.brow .bt span:last-child{color:var(--tx3)}
+.ins{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.ins:last-child{border-bottom:0;padding-bottom:0}.ins:first-child{padding-top:0}
+.ins .ic{width:36px;height:36px;border-radius:11px;background:var(--card2);display:grid;place-items:center;font-size:17px;flex-shrink:0}
+.ins .tx{font-size:12.5px;line-height:1.5;color:var(--tx2);font-weight:500}
+.ins .tx b{color:var(--tx);font-weight:800}
+svg text{font-family:'Manrope',sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;font-weight:700;color:var(--tx2);margin-top:10px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
+.dayinfo{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:12px;font-weight:700;color:var(--tx2);min-height:38px}
+.dayinfo b{color:var(--tx)}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:8px;align-items:end;margin-bottom:6px}
+.pod{text-align:center;padding:12px 6px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);cursor:pointer}
+.pod.p1{background:linear-gradient(180deg,rgba(251,191,36,.16),rgba(255,255,255,.03));border-color:rgba(251,191,36,.35)}
+.pod .m{font-size:20px}
+.pod .n{font-size:12px;font-weight:800;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod .c{font-family:'Unbounded',sans-serif;font-size:13px;color:var(--c1);margin-top:4px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;flex-shrink:0;margin:0 auto}
+.row{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.row .av{margin:0;width:38px;height:38px}
+.row .mid{flex:1;min-width:0}
+.row .nm{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sb{font-size:11px;color:var(--tx3);font-weight:600;margin-top:3px}
+.row .rt{text-align:right}
+.row .rt b{font-family:'Unbounded',sans-serif;font-size:13px;color:var(--c1)}
+.row .rt div{font-size:10px;color:var(--tx3);margin-top:3px;font-weight:700}
+.rank{font-family:'Unbounded',sans-serif;font-size:12px;color:var(--tx3);width:20px;text-align:center}
+.flags{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.flag{display:flex;gap:9px;align-items:center;padding:10px 11px;border-radius:13px;background:var(--card);border:1px solid var(--line);font-size:11.5px;font-weight:700}
+.flag.on{border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.07)}
+.flag em{margin-left:auto;font-style:normal;font-size:10px;font-weight:800;color:var(--tx3)}
+.flag.on em{color:var(--ok)}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:'';position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.ti{position:relative;padding:0 0 14px}
+.ti:last-child{padding-bottom:0}
+.ti::before{content:'';position:absolute;left:-21px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.ti .t1{font-size:12.5px;font-weight:700}
+.ti .t2{font-size:11px;color:var(--tx3);margin-top:3px;font-weight:600;line-height:1.45}
+.cmds{display:flex;flex-wrap:wrap;gap:8px}
+.cmd{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;font-weight:700;padding:8px 11px;border-radius:11px;background:var(--card2);border:1px solid var(--line);color:var(--c1);cursor:pointer}
+.cmd:active{transform:scale(.95)}
+.btn{display:inline-block;padding:11px 16px;border-radius:13px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:700 12px 'Manrope';cursor:pointer}
+.btn.pri{background:linear-gradient(135deg,var(--c1),var(--c2));color:#06101c;border:0}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.empty{text-align:center;color:var(--tx3);font-size:12.5px;line-height:1.6;padding:22px 10px;font-weight:600}
+.empty b{display:block;font-size:30px;margin-bottom:8px}
+.me{display:flex;gap:14px;align-items:center}
+.me img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12px;margin-top:14px}
+.kv span:nth-child(odd){color:var(--tx3);font-weight:700}
+.kv span:nth-child(even){font-weight:700;text-align:right;overflow:hidden;text-overflow:ellipsis}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 10px calc(8px + var(--safe-b));background:linear-gradient(0deg,rgba(7,11,20,.98),rgba(7,11,20,.8));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+nav button{background:none;border:0;color:var(--tx3);font:700 10px 'Manrope';padding:7px 0 5px;border-radius:13px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:.25s}
+nav button span{font-size:19px;filter:grayscale(1);opacity:.7;transition:.25s}
+nav button.active{color:var(--c1);background:rgba(34,211,238,.1)}
+nav button.active span{filter:none;opacity:1;transform:translateY(-1px) scale(1.1)}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(6px);z-index:60;display:none;align-items:flex-end}
+.sheet-bg.show{display:flex}
+.sheet{width:100%;max-width:560px;margin:0 auto;background:#0f1626;border-radius:24px 24px 0 0;padding:22px 18px calc(24px + var(--safe-b));border:1px solid var(--line);animation:up .3s ease}
+@keyframes up{from{transform:translateY(100%)}}
+.sheet h2{font-family:'Unbounded',sans-serif;font-size:16px;margin:10px 0 4px;text-align:center}
+.sheet .sub{text-align:center;font-size:12px;color:var(--tx3);font-weight:700;margin-bottom:16px}
+.toast{position:fixed;left:50%;bottom:calc(96px + var(--safe-b));transform:translate(-50%,16px);background:#1a2540;border:1px solid var(--line);padding:10px 18px;border-radius:12px;font-size:12px;font-weight:800;color:var(--c1);opacity:0;transition:.3s;z-index:90;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
-
-<!-- Header -->
-<div class="header">
-  <div class="header-top">
-    <div class="shield-icon">🛡️</div>
-    <div>
-      <h1>Вартовий Чату</h1>
-      <div class="header-sub">Панель модерації · <span class="chat-name" id="chatName">Завантаження...</span></div>
+<div class="app">
+  <header>
+    <div class="hrow">
+      <div class="logo">🛡️</div>
+      <div class="htitle"><h1 id="hTitle">Вартовий чату</h1><div id="hSub">Завантаження…</div></div>
+      <div class="pill pub" id="hPill">панель</div>
     </div>
-  </div>
-  <div class="tabs">
-    <button class="tab active" onclick="switchTab('activity')">
-      <span class="tab-icon">📊</span>Активність
-    </button>
-    <button class="tab" onclick="switchTab('manage')">
-      <span class="tab-icon">⚖️</span>Керування
-    </button>
-    <button class="tab" onclick="switchTab('warns')">
-      <span class="tab-icon">⚠️</span>Варни
-    </button>
-    <button class="tab" onclick="switchTab('logs')">
-      <span class="tab-icon">📋</span>Логи
-    </button>
-  </div>
+  </header>
+  <div id="banner"></div>
+  <section class="view active" id="v-overview"></section>
+  <section class="view" id="v-activity"></section>
+  <section class="view" id="v-people"></section>
+  <section class="view" id="v-mod"></section>
+  <section class="view" id="v-chats"></section>
 </div>
-
-<!-- Toast -->
+<nav><div class="in" id="nav">
+  <button class="active" data-t="overview"><span>🏠</span>Огляд</button>
+  <button data-t="activity"><span>📈</span>Активність</button>
+  <button data-t="people"><span>👥</span>Люди</button>
+  <button data-t="mod"><span>🛡️</span>Модерація</button>
+  <button data-t="chats"><span>🗂</span>Чати</button>
+</div></nav>
+<div class="sheet-bg" id="sheetBg"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 
-<!-- ===== PAGE: ACTIVITY ===== -->
-<div class="content">
-<div class="page active" id="page-activity">
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="stat-value" style="color:var(--accent)" id="totalMessages">0</div>
-      <div class="stat-label">Повідомлень</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value" style="color:var(--green)" id="totalUsers">0</div>
-      <div class="stat-label">Учасників</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value" style="color:var(--orange)" id="todayMessages">0</div>
-      <div class="stat-label">Сьогодні</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value" style="color:var(--yellow)" id="activeNow">0</div>
-      <div class="stat-label">Зараз онлайн</div>
-    </div>
-  </div>
+<script>
+/*=== DECODE ===*/
+const B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const CS=" 0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZабвгґдеєжзиіїйклмнопрстуфхцчшщьюяАБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯёЁъЪыЫэЭ._-!?,:;()+&'@#*/|~=%$^\"·…";
+const TYPE_KEYS=["text","photo","video","sticker","voice","gif","file","link","circle","other"];
+const TYPE_META={text:["💬","Текст","#22d3ee"],photo:["🖼","Фото","#a78bfa"],video:["🎬","Відео","#f472b6"],sticker:["🎨","Стікери","#fbbf24"],voice:["🎙","Голосові","#34d399"],gif:["🎞","GIF","#fb923c"],file:["📎","Файли","#60a5fa"],link:["🔗","Посилання","#fb7185"],circle:["⭕","Кружечки","#2dd4bf"],other:["✨","Інше","#94a3b8"]};
+const FLAGS=[["🚫","Антифлуд"],["🔗","Блок посилань"],["🤬","Фільтр лайки"],["🌙","Нічний режим"],["🔐","Капча новачків"],["🚨","Антирейд"],["📢","Пости каналів"],["🔠","Антикапс"],["🤫","Тихий режим"]];
+const WD=["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
+const MON=["січ","лют","бер","кві","тра","чер","лип","сер","вер","жов","лис","гру"];
+const RANKS=[[3000,"👑","Бог чату"],[1000,"🔥","Легенда"],[500,"💎","Ветеран"],[200,"⭐","Постійний"],[50,"🙂","Активіст"],[0,"🌱","Новачок"]];
 
-  <div class="period-row">
-    <button class="period-btn active" onclick="setPeriod('today',this)">Сьогодні</button>
-    <button class="period-btn" onclick="setPeriod('week',this)">Тиждень</button>
-    <button class="period-btn" onclick="setPeriod('month',this)">Місяць</button>
-    <button class="period-btn" onclick="setPeriod('all',this)">Весь час</button>
-  </div>
-
-  <div class="section-title">🏆 Топ активних</div>
-  <div id="activityList"></div>
-</div>
-
-<!-- ===== PAGE: MANAGE ===== -->
-<div class="page" id="page-manage">
-  <div class="search-box">
-    <input class="search-input" id="manageSearch" placeholder="🔍 Пошук за ім'ям..." oninput="filterManage()">
-  </div>
-
-  <div class="user-actions">
-    <button class="btn btn-danger" onclick="openModal('ban')">🚫 Бан</button>
-    <button class="btn btn-mute" onclick="openModal('mute')">🔇 Мут</button>
-    <button class="btn btn-warn" onclick="openModal('warn')">⚠️ Варн</button>
-    <button class="btn btn-success" onclick="openModal('unban')">✅ Розбан</button>
-  </div>
-
-  <div class="stats-row">
-    <div class="stat-card">
-      <div class="stat-value" style="color:var(--red)" id="totalBans">0</div>
-      <div class="stat-label">Активних банів</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value" style="color:#a855f7" id="totalMutes">0</div>
-      <div class="stat-label">Активних мутів</div>
-    </div>
-  </div>
-
-  <div class="section-title">Активні обмеження</div>
-  <div id="manageList"></div>
-</div>
-
-<!-- ===== PAGE: WARNS ===== -->
-<div class="page" id="page-warns">
-  <div class="search-box">
-    <input class="search-input" id="warnSearch" placeholder="🔍 Пошук порушника..." oninput="filterWarns()">
-  </div>
-
-  <div class="filter-row">
-    <button class="filter-tag active" onclick="setWarnFilter('all',this)">Всі</button>
-    <button class="filter-tag" onclick="setWarnFilter('warn',this)">⚠️ Варни</button>
-    <button class="filter-tag" onclick="setWarnFilter('ban',this)">🚫 Бани</button>
-    <button class="filter-tag" onclick="setWarnFilter('mute',this)">🔇 Мути</button>
-    <button class="filter-tag" onclick="setWarnFilter('active',this)">Активні</button>
-  </div>
-
-  <div id="warnsList"></div>
-</div>
-
-<!-- ===== PAGE: LOGS ===== -->
-<div class="page" id="page-logs">
-  <div class="filter-row">
-    <button class="filter-tag active" onclick="setLogFilter('all',this)">Всі</button>
-    <button class="filter-tag" onclick="setLogFilter('ban',this)">🚫 Бан</button>
-    <button class="filter-tag" onclick="setLogFilter('unban',this)">✅ Розбан</button>
-    <button class="filter-tag" onclick="setLogFilter('mute',this)">🔇 Мут</button>
-    <button class="filter-tag" onclick="setLogFilter('warn',this)">⚠️ Варн</button>
-    <button class="filter-tag" onclick="setLogFilter('delete',this)">🗑 Видалення</button>
-  </div>
-
-  <div class="card" id="logsCard">
-    <div id="logsList"></div>
-  </div>
-</div>
-</div>
-
-<!-- ===== MODALS ===== -->
-<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-  <div class="modal" id="modalContent">
-    <h3 id="modalTitle">Дія</h3>
-    <div class="modal-field">
-      <div class="modal-label">Користувач (ID або @username)</div>
-      <input class="modal-input" id="modalUser" placeholder="Введіть ID або юзернейм">
-    </div>
-    <div class="modal-field" id="modalReasonField">
-      <div class="modal-label">Причина</div>
-      <textarea class="modal-textarea" id="modalReason" placeholder="Опишіть причину..."></textarea>
-    </div>
-    <div class="modal-field" id="modalDurationField">
-      <div class="modal-label">Тривалість</div>
-      <select class="modal-select" id="modalDuration">
-        <option value="1h">1 година</option>
-        <option value="6h">6 годин</option>
-        <option value="24h">24 години</option>
-        <option value="3d">3 дні</option>
-        <option value="7d">7 днів</option>
-        <option value="30d">30 днів</option>
-        <option value="forever">Назавжди</option>
-      </select>
-    </div>
-    <div class="modal-actions">
-      <button class="btn btn-primary" id="modalSubmit" onclick="submitAction()">Підтвердити</button>
-      <button class="btn" style="background:var(--bg3);color:var(--text2)" onclick="closeModal()">Скасувати</button>
-    </div>
-  </div>
-</div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
-import { getDatabase, ref, push, set, get, update, onValue, query, orderByChild, limitToLast }
-  from "https://www.gstatic.com/firebasejs/12.12.0/firebase-database.js";
-
-// ===== Firebase Config =====
-const firebaseConfig = {
-  apiKey: "AIzaSyC54x-CcPlTzMXf6akA6gkqH49mPstiJBY",
-  authDomain: "vartoviy-chat.firebaseapp.com",
-  databaseURL: "https://vartoviy-chat-default-rtdb.firebaseio.com",
-  projectId: "vartoviy-chat",
-  storageBucket: "vartoviy-chat.firebasestorage.app",
-  messagingSenderId: "850599835127",
-  appId: "1:850599835127:web:8daa7fbb2ed53891c8eaf2",
-  measurementId: "G-RV1V64V2V1"
-};
-
-let app, db;
-let tg = window.Telegram && window.Telegram.WebApp;
-let currentUser = null;
-let chatId = null;
-let isAdmin = false;
-
-// Live data from Firebase
-let DATA = {
-  users: [],
-  restrictions: [],
-  logs: []
-};
-
-// ===== INIT =====
-async function init() {
-  // Firebase
-  try {
-    app = initializeApp(firebaseConfig);
-    db = getDatabase(app);
-    console.log("✅ Firebase підключено");
-  } catch(e) {
-    console.error("❌ Firebase помилка:", e);
+function decode(s){
+  let i=0;
+  const n=w=>{let v=0;for(let k=0;k<w;k++){const x=B64.indexOf(s[i++]);if(x<0)throw new Error("bad symbol at "+i);v=v*64+x;}return v;};
+  const sn=w=>n(w)-Math.floor(Math.pow(64,w)/2);
+  const str=()=>{const L=n(1);let o="";for(let k=0;k<L;k++){o+=CS[n(2)]||"·";}return o;};
+  const arr=(c,w)=>{const a=[];for(let k=0;k<c;k++)a.push(n(w));return a;};
+  if(s[i++]!=="1")throw new Error("unknown version");
+  const d={};
+  d.mod=s[i++]==="1";
+  d.cid=n(7);d.ts=n(6);d.title=str();
+  d.members=n(3);d.known=n(3);d.online=n(2);d.total=n(4);d.today=n(3);d.yday=n(3);
+  d.flags=n(2);d.flood=n(1);d.dnow=n(3);
+  d.days=arr(14,3);d.users=arr(14,2);d.joins=arr(14,2);d.leaves=arr(14,2);
+  d.hours=arr(24,3);d.types=arr(10,3);d.pun=arr(5,2);
+  d.bans=n(2);d.mutes=n(2);d.warned=n(2);
+  d.top=[];for(let c=n(1);c>0;c--)d.top.push({name:str(),total:n(3),today:n(2),rep:sn(2),warns:n(1)});
+  d.toprep=[];for(let c=n(1);c>0;c--)d.toprep.push({name:str(),rep:sn(2)});
+  d.bds=[];for(let c=n(1);c>0;c--)d.bds.push({name:str(),d:n(1),m:n(1)});
+  d.recent=[];d.warnlist=[];
+  if(d.mod){
+    for(let c=n(1);c>0;c--)d.recent.push({kind:n(1),age:n(3),target:str(),reason:str(),by:str()});
+    for(let c=n(1);c>0;c--)d.warnlist.push({name:str(),warns:n(1)});
   }
-
-  // Telegram
-  if (tg) {
-    tg.ready();
-    tg.expand();
-    try { tg.setHeaderColor('#0a0e17'); } catch(e) {}
-    try { tg.setBackgroundColor('#0a0e17'); } catch(e) {}
-    currentUser = tg.initDataUnsafe?.user;
-    chatId = tg.initDataUnsafe?.start_param || 'demo';
-  } else {
-    chatId = 'demo';
-  }
-
-  document.getElementById('chatName').textContent = chatId === 'demo' ? 'Демо-чат' : `Чат #${chatId}`;
-
-  // Check admin
-  if (db && currentUser) {
-    try {
-      const adminSnap = await get(ref(db, `chats/${chatId}/admins/${currentUser.id}`));
-      isAdmin = adminSnap.exists();
-    } catch(e) { isAdmin = true; }
-  } else {
-    isAdmin = true;
-  }
-
-  // Listen to Firebase data in real-time
-  if (db) {
-    listenFirebase();
-  } else {
-    loadDemoData();
-  }
+  return d;
 }
 
-// ===== FIREBASE REAL-TIME =====
-function listenFirebase() {
-  const chatRef = ref(db, `chats/${chatId}`);
-
-  // Users / activity
-  onValue(ref(db, `chats/${chatId}/users`), (snap) => {
-    DATA.users = [];
-    if (snap.exists()) {
-      snap.forEach(child => {
-        DATA.users.push({ id: child.key, ...child.val() });
-      });
-    }
-    renderActivity();
+/*=== UTILS ===*/
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const fmt=n=>{n=Math.round(n);return n>=100000?(n/1000).toFixed(0)+"k":n>=10000?(n/1000).toFixed(1)+"k":n.toLocaleString("uk-UA");};
+const store={get(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}},del(k){try{localStorage.removeItem(k);}catch(e){}}};
+const tg=window.Telegram&&window.Telegram.WebApp;
+const haptic=t=>{try{tg.HapticFeedback.impactOccurred(t||"light");}catch(e){}};
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2000);}
+function copy(text){
+  const done=()=>{toast("Скопійовано: "+text);haptic("medium");};
+  try{navigator.clipboard.writeText(text).then(done,()=>fallback());}catch(e){fallback();}
+  function fallback(){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();try{document.execCommand("copy");}catch(e){}a.remove();done();}
+}
+function dayInfo(id){
+  const z=id+719468,era=Math.floor(z/146097),doe=z-era*146097;
+  const yoe=Math.floor((doe-Math.floor(doe/1460)+Math.floor(doe/36524)-Math.floor(doe/146096))/365);
+  let y=yoe+era*400;const doy=doe-(365*yoe+Math.floor(yoe/4)-Math.floor(yoe/100));
+  const mp=Math.floor((5*doy+2)/153),d=doy-Math.floor((153*mp+2)/5)+1,m=mp<10?mp+3:mp-9;if(m<=2)y++;
+  return{d,m,y,wd:(((id+3)%7)+7)%7};
+}
+function kyiv(ts){const x=new Date((ts+10800)*1000);return{h:x.getUTCHours(),mi:x.getUTCMinutes(),d:x.getUTCDate(),m:x.getUTCMonth()+1};}
+const p2=n=>("0"+n).slice(-2);
+function ago(sec){sec=Math.max(0,sec);if(sec<60)return"щойно";if(sec<3600)return Math.floor(sec/60)+" хв тому";if(sec<86400)return Math.floor(sec/3600)+" год тому";return Math.floor(sec/86400)+" дн тому";}
+function plural(n,a,b,c){n=Math.abs(n);const m10=n%10,m100=n%100;if(m10===1&&m100!==11)return a;if(m10>=2&&m10<=4&&!(m100>=12&&m100<=14))return b;return c;}
+function rankOf(n){for(const r of RANKS)if(n>=r[0])return r;return RANKS[RANKS.length-1];}
+function hue(name){let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))%360;return h;}
+function avatar(name,size){const h=hue(name);const ch=(Array.from(name.trim())[0]||"?").toUpperCase();return`<div class="av" style="background:linear-gradient(135deg,hsl(${h},75%,55%),hsl(${(h+50)%360},70%,42%));${size?`width:${size}px;height:${size}px;font-size:${size*.4}px`:""}">${esc(ch)}</div>`;}
+function countUp(root){
+  root.querySelectorAll("[data-count]").forEach(el=>{
+    const to=+el.dataset.count;const t0=performance.now();const dur=900;
+    const f=now=>{const k=Math.min(1,(now-t0)/dur);const e=1-Math.pow(1-k,3);el.textContent=fmt(to*e);if(k<1)requestAnimationFrame(f);};
+    requestAnimationFrame(f);
   });
+  setTimeout(()=>root.querySelectorAll("[data-w]").forEach(el=>el.style.width=el.dataset.w+"%"),60);
+}
 
-  // Restrictions
-  onValue(ref(db, `chats/${chatId}/restrictions`), (snap) => {
-    DATA.restrictions = [];
-    if (snap.exists()) {
-      snap.forEach(child => {
-        DATA.restrictions.push({ fbKey: child.key, ...child.val() });
-      });
-    }
-    DATA.restrictions.sort((a,b) => (b.date || 0) - (a.date || 0));
-    renderManage();
-    renderWarns();
+/*=== ANALYTICS ===*/
+function analyze(d){
+  const A={};
+  A.week=sum(d.days.slice(7));A.prev=sum(d.days.slice(0,7));
+  A.trend=A.prev>0?Math.round((A.week-A.prev)/A.prev*100):(A.week>0?100:0);
+  A.avgDay=sum(d.days)/14;
+  A.avgActive=sum(d.users)/14;
+  A.hoursTotal=sum(d.hours);
+  const mx=Math.max(...d.hours);A.peakHour=mx>0?d.hours.indexOf(mx):-1;
+  const mn=Math.min(...d.hours);A.quietHour=A.hoursTotal>0?d.hours.indexOf(mn):-1;
+  const part=(a,b)=>A.hoursTotal>0?Math.round(sum(d.hours.slice(a,b))/A.hoursTotal*100):0;
+  A.night=part(0,6);A.morning=part(6,12);A.day=part(12,18);A.evening=part(18,24);
+  const bm=Math.max(...d.days);A.bestIdx=bm>0?d.days.indexOf(bm):-1;
+  A.engage=d.members>0?A.avgActive/d.members:0;
+  A.perUser=A.avgActive>0?A.avgDay/A.avgActive:0;
+  A.joins=sum(d.joins);A.leaves=sum(d.leaves);A.net=A.joins-A.leaves;
+  A.punTotal=sum(d.pun);A.load=d.total>0?A.punTotal/d.total*1000:0;
+  A.wd=[0,0,0,0,0,0,0];A.wdN=[0,0,0,0,0,0,0];
+  d.days.forEach((v,i)=>{const w=dayInfo(d.dnow-13+i).wd;A.wd[w]+=v;A.wdN[w]++;});
+  const mean=A.avgDay;const sd=Math.sqrt(sum(d.days.map(v=>(v-mean)*(v-mean)))/14);
+  const cv=mean>0?sd/mean:2;
+  A.sEngage=clamp(A.engage/0.25*100);
+  A.sMoment=clamp(50+A.trend);
+  A.sGrowth=d.members>0?clamp(50+A.net/d.members*500):50;
+  A.sSafe=clamp(100-A.load*4);
+  A.sCons=clamp(100-cv*70);
+  A.health=Math.round(.3*A.sEngage+.2*A.sMoment+.15*A.sGrowth+.2*A.sSafe+.15*A.sCons);
+  A.label=A.health>=80?"Чудовий стан":A.health>=60?"Здоровий чат":A.health>=40?"Нормально":"Потрібна увага";
+  A.color=A.health>=80?"#34d399":A.health>=60?"#22d3ee":A.health>=40?"#fbbf24":"#fb7185";
+  A.empty=sum(d.days)===0&&d.total===0;
+  return A;
+}
+
+/*=== CHARTS ===*/
+let uid=0;
+function areaChart(d){
+  const W=340,H=150,pl=8,pr=8,pt=12,pb=24;
+  const mx=Math.max(1,...d.days),mu=Math.max(1,...d.users);
+  const x=i=>pl+i*(W-pl-pr)/13,y=(v,m)=>pt+(H-pt-pb)*(1-v/m);
+  const pts=d.days.map((v,i)=>[x(i),y(v,mx)]);
+  const line=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const area=line+` L${x(13)} ${H-pb} L${x(0)} ${H-pb} Z`;
+  const ul=d.users.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(v,mu).toFixed(1)).join(" ");
+  const id="g"+(++uid);
+  let lab="";
+  d.days.forEach((v,i)=>{if(i%2===1||i===13){const di=dayInfo(d.dnow-13+i);lab+=`<text x="${x(i)}" y="${H-6}" font-size="9" fill="#65748f" text-anchor="middle" font-weight="700">${di.d}.${p2(di.m)}</text>`;}});
+  let hit="";
+  d.days.forEach((v,i)=>{hit+=`<rect data-i="${i}" x="${x(i)-11}" y="0" width="22" height="${H}" fill="transparent"/>`;});
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" id="areaSvg"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".45"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>
+  <path d="${area}" fill="url(#${id})"/><path d="${line}" fill="none" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${ul}" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4 4" stroke-linecap="round"/>
+  <line id="selLine" x1="${x(13)}" x2="${x(13)}" y1="${pt}" y2="${H-pb}" stroke="#ffffff" stroke-opacity=".25"/>
+  <circle id="selDot" cx="${x(13)}" cy="${y(d.days[13],mx)}" r="4.5" fill="#22d3ee" stroke="#07101c" stroke-width="2"/>
+  ${lab}${hit}</svg>`;
+}
+function selectDay(d,i){
+  const W=340,pl=8,pr=8,pt=12,pb=24,H=150;
+  const mx=Math.max(1,...d.days);const xx=pl+i*(W-pl-pr)/13,yy=pt+(H-pt-pb)*(1-d.days[i]/mx);
+  const l=$("selLine"),c=$("selDot");if(!l)return;
+  l.setAttribute("x1",xx);l.setAttribute("x2",xx);c.setAttribute("cx",xx);c.setAttribute("cy",yy);
+  const di=dayInfo(d.dnow-13+i);
+  $("dayInfo").innerHTML=`<b>${WD[di.wd]}, ${di.d} ${MON[di.m-1]}</b> · ${fmt(d.days[i])} ${plural(d.days[i],"повідомлення","повідомлення","повідомлень")} · ${d.users[i]} активних · +${d.joins[i]} / −${d.leaves[i]} учасників`;
+  haptic("light");
+}
+function hourBars(d,A){
+  const W=340,H=130,pb=18,mx=Math.max(1,...d.hours);let s="";
+  d.hours.forEach((v,h)=>{
+    const bw=(W-8)/24,bh=Math.max(2,(H-pb-8)*v/mx),x=4+h*bw,y=H-pb-bh;
+    const k=v/mx;const col=h===A.peakHour?"#fbbf24":`rgba(34,211,238,${.25+k*.75})`;
+    s+=`<rect x="${x+1.5}" y="${y}" width="${bw-3}" height="${bh}" rx="3" fill="${col}"/>`;
+    if(h%3===0)s+=`<text x="${x+bw/2}" y="${H-4}" font-size="9" fill="#65748f" text-anchor="middle" font-weight="700">${p2(h)}</text>`;
   });
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
+}
+function weekdayBars(A){
+  const avg=A.wd.map((v,i)=>A.wdN[i]?v/A.wdN[i]:0);const mx=Math.max(1,...avg);
+  return avg.map((v,i)=>`<div style="flex:1;text-align:center"><div style="height:70px;display:flex;align-items:flex-end;justify-content:center"><div style="width:70%;height:${Math.max(3,v/mx*100)}%;border-radius:6px;background:${v===mx&&v>0?"linear-gradient(0deg,#f472b6,#a78bfa)":"rgba(129,140,248,.35)"}"></div></div><div style="font-size:10px;font-weight:800;color:${i>4?"#f472b6":"#65748f"};margin-top:6px">${WD[i]}</div></div>`).join("");
+}
+function donut(vals,cols){
+  const tot=sum(vals)||1,R=42,C=2*Math.PI*R;let off=0,s="";
+  vals.forEach((v,i)=>{const len=v/tot*C;if(v>0)s+=`<circle r="${R}" cx="60" cy="60" fill="none" stroke="${cols[i]}" stroke-width="16" stroke-dasharray="${Math.max(0,len-2)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"/>`;off+=len;});
+  return`<svg viewBox="0 0 120 120" width="130" height="130">${s}</svg>`;
+}
+function ring(score,color){
+  const R=50,C=2*Math.PI*R,id="r"+(++uid);
+  return`<svg viewBox="0 0 120 120" width="118" height="118"><defs><linearGradient id="${id}"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="#818cf8"/></linearGradient></defs><circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="10"/><circle cx="60" cy="60" r="${R}" fill="none" stroke="url(#${id})" stroke-width="10" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C}" id="ringArc" data-off="${C*(1-score/100)}" style="transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)"/></svg>`;
+}
+function joinLeave(d){
+  const W=340,H=120,mid=60,mx=Math.max(1,...d.joins,...d.leaves);let s=`<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="rgba(255,255,255,.12)"/>`;
+  d.joins.forEach((v,i)=>{const bw=(W-8)/14,x=4+i*bw,h=(mid-8)*v/mx,l=(mid-8)*d.leaves[i]/mx;
+    s+=`<rect x="${x+3}" y="${mid-h}" width="${bw-6}" height="${h}" rx="3" fill="#34d399"/><rect x="${x+3}" y="${mid}" width="${bw-6}" height="${l}" rx="3" fill="#fb7185"/>`;});
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%">${s}</svg>`;
+}
+function spark(vals,color){
+  if(vals.length<2)return"";const W=90,H=30,mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
+  const p=vals.map((v,i)=>(i?"L":"M")+(i*W/(vals.length-1)).toFixed(1)+" "+(H-3-(v-mn)/r*(H-6)).toFixed(1)).join(" ");
+  return`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path d="${p}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
 
-  // Logs
-  onValue(ref(db, `chats/${chatId}/logs`), (snap) => {
-    DATA.logs = [];
-    if (snap.exists()) {
-      snap.forEach(child => {
-        DATA.logs.push({ fbKey: child.key, ...child.val() });
-      });
-    }
-    DATA.logs.sort((a,b) => (b.time || 0) - (a.time || 0));
-    renderLogs();
+/*=== RENDER ===*/
+let D=null,A=null,DEMO=false,FROM_CACHE=false;
+function delta(v,pct){const c=v>0?"up":v<0?"down":"flat";const a=v>0?"▲":v<0?"▼":"•";return`<span class="${c}">${a} ${pct?Math.abs(v)+"%":fmt(Math.abs(v))}</span>`;}
+
+function renderOverview(){
+  const d=D,a=A,dt=d.today-d.yday;
+  let h=`<div class="card"><div class="hero"><div class="ring">${ring(a.health,a.color)}<div class="rv"><div><b data-count="${a.health}">0</b><span>із 100</span></div></div></div>
+  <div class="hinfo"><div class="hl">Індекс здоров'я чату</div><div class="hs" style="color:${a.color}">${a.label}</div>
+  <div class="chips"><div class="chip">👥 <b>${fmt(d.members)}</b></div><div class="chip">🟢 <b>${d.online}</b> онлайн</div><div class="chip">🔥 <b>${d.users[13]}</b> активних сьогодні</div></div></div></div></div>`;
+  if(a.empty)h+=`<div class="card empty"><b>⏳</b>Бот щойно почав збирати розширену статистику.<br>Графіки наповняться, коли в чаті з'являться повідомлення.</div>`;
+  h+=`<div class="grid2" style="margin-top:12px">
+   <div class="kpi"><div class="v" data-count="${d.today}">0</div><div class="l">Повідомлень сьогодні</div><div class="d">${delta(dt)} <span class="flat">до вчора</span></div></div>
+   <div class="kpi"><div class="v" data-count="${a.week}">0</div><div class="l">За останні 7 днів</div><div class="d">${delta(a.trend,true)} <span class="flat">до минулого тижня</span></div></div>
+   <div class="kpi"><div class="v" data-count="${d.total}">0</div><div class="l">Усього повідомлень</div><div class="d flat">за весь час обліку</div></div>
+   <div class="kpi"><div class="v" data-count="${Math.round(a.avgDay)}">0</div><div class="l">У середньому за день</div><div class="d flat">≈ ${a.perUser.toFixed(1)} на активного</div></div></div>`;
+  h+=`<div class="card"><h3>📈 Активність за 14 днів <small>торкнись графіка</small></h3>${areaChart(d)}
+   <div class="legend"><span><i style="background:#22d3ee"></i>Повідомлення</span><span><i style="background:#a78bfa"></i>Активні учасники</span></div>
+   <div class="dayinfo" id="dayInfo"></div></div>`;
+  const ins=[];
+  const wk=a.trend>=10?"зростає":a.trend<=-10?"падає":"тримається стабільно";
+  ins.push(["📊",`Активність <b>${wk}</b>: за тиждень ${fmt(a.week)} повідомлень (${a.trend>0?"+":""}${a.trend}% до попереднього).`]);
+  if(a.peakHour>=0)ins.push(["⏰",`Найгарячіша година — <b>${p2(a.peakHour)}:00</b>, найтихіша — <b>${p2(a.quietHour)}:00</b> (київський час).`]);
+  if(a.bestIdx>=0){const di=dayInfo(d.dnow-13+a.bestIdx);ins.push(["🏆",`Рекордний день: <b>${WD[di.wd]}, ${di.d} ${MON[di.m-1]}</b> — ${fmt(d.days[a.bestIdx])} повідомлень.`]);}
+  ins.push(["🎯",`У середньому пише <b>${(a.engage*100).toFixed(0)}%</b> учасників щодня (${a.avgActive.toFixed(1)} людини).`]);
+  ins.push([a.net>=0?"🌱":"🍂",`За 14 днів: <b>+${a.joins}</b> вступили, <b>−${a.leaves}</b> вийшли, баланс <b class="${a.net>=0?"up":"down"}">${a.net>0?"+":""}${a.net}</b>.`]);
+  if(d.total>0)ins.push(["🛡️",`Навантаження на модерацію: <b>${a.load.toFixed(1)}</b> покарань на 1000 повідомлень.`]);
+  h+=`<div class="card"><h3>💡 Інсайти</h3>${ins.map(x=>`<div class="ins"><div class="ic">${x[0]}</div><div class="tx">${x[1]}</div></div>`).join("")}</div>`;
+  const bars=[["Залученість",a.sEngage,"Скільки учасників пише щодня"],["Динаміка",a.sMoment,"Тиждень до тижня"],["Ріст спільноти",a.sGrowth,"Баланс вступів і виходів"],["Порядок",a.sSafe,"Мало покарань — високий бал"],["Стабільність",a.sCons,"Рівномірність активності"]];
+  h+=`<div class="card"><h3>🧬 З чого складається індекс</h3>${bars.map(b=>`<div class="brow"><div class="bt"><span>${b[0]}</span><span>${Math.round(b[1])} / 100</span></div><div class="bar"><i data-w="${Math.round(b[1])}"></i></div></div>`).join("")}</div>`;
+  if(d.bds.length)h+=`<div class="card"><h3>🎂 Найближчі дні народження</h3>${d.bds.map(b=>`<div class="ins"><div class="ic">🎁</div><div class="tx"><b>${esc(b.name)}</b> — ${b.d} ${MON[b.m-1]||""}</div></div>`).join("")}</div>`;
+  $("v-overview").innerHTML=h;
+  const svg=$("areaSvg");svg.addEventListener("pointerdown",e=>{const r=e.target.closest("[data-i]");if(r)selectDay(d,+r.dataset.i);});
+  selectDay(d,13);
+}
+function renderActivity(){
+  const d=D,a=A;let h="";
+  h+=`<div class="card"><h3>⏰ Активність по годинах <small>UTC+3</small></h3>${hourBars(d,a)}
+  <div class="grid2" style="margin-top:12px"><div class="chip">🌙 Ніч <b>${a.night}%</b></div><div class="chip">🌅 Ранок <b>${a.morning}%</b></div><div class="chip">☀️ День <b>${a.day}%</b></div><div class="chip">🌆 Вечір <b>${a.evening}%</b></div></div>
+  ${a.peakHour>=0?`<div class="dayinfo">Пік о <b>${p2(a.peakHour)}:00</b>. Чат ${a.night>=25?"— справжня <b>нічна сова</b> 🦉":a.morning>=35?"прокидається <b>рано</b> 🐓":a.evening>=40?"оживає <b>ввечері</b> 🌆":"живе <b>протягом усього дня</b> ☀️"}.</div>`:""}</div>`;
+  h+=`<div class="card"><h3>📅 Дні тижня <small>середнє за день</small></h3><div style="display:flex;gap:4px">${weekdayBars(a)}</div></div>`;
+  const tv=d.types;const tt=sum(tv);
+  if(tt>0){
+    const order=TYPE_KEYS.map((k,i)=>[k,tv[i]]).sort((x,y)=>y[1]-x[1]);
+    h+=`<div class="card"><h3>🎛 З чого складається спілкування</h3><div style="display:flex;gap:14px;align-items:center"><div>${donut(TYPE_KEYS.map((k,i)=>tv[i]),TYPE_KEYS.map(k=>TYPE_META[k][2]))}</div>
+    <div style="flex:1">${order.filter(o=>o[1]>0).slice(0,6).map(o=>`<div style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;margin:7px 0"><i style="width:9px;height:9px;border-radius:3px;background:${TYPE_META[o[0]][2]}"></i><span style="flex:1">${TYPE_META[o[0]][0]} ${TYPE_META[o[0]][1]}</span><span style="color:var(--tx3)">${Math.round(o[1]/tt*100)}%</span></div>`).join("")}</div></div>
+    <div class="dayinfo">Найчастіше надсилають: <b>${TYPE_META[order[0][0]][0]} ${TYPE_META[order[0][0]][1].toLowerCase()}</b>. Усього оброблено ${fmt(tt)} повідомлень.</div></div>`;
+  }else h+=`<div class="card empty"><b>🎛</b>Розподіл за типами з'явиться, коли бот накопичить дані.</div>`;
+  h+=`<div class="card"><h3>👥 Рух учасників <small>14 днів</small></h3>${joinLeave(d)}<div class="legend"><span><i style="background:#34d399"></i>Вступили (${A.joins})</span><span><i style="background:#fb7185"></i>Вийшли (${A.leaves})</span></div>
+  <div class="dayinfo">Баланс: <b class="${A.net>=0?"up":"down"}">${A.net>0?"+":""}${A.net}</b> ${plural(Math.abs(A.net),"учасник","учасники","учасників")}.</div></div>`;
+  $("v-activity").innerHTML=h;
+}
+function openUser(i){
+  const u=D.top[i],r=rankOf(u.total),idx=RANKS.indexOf(r),nxt=idx>0?RANKS[idx-1]:null;
+  const share=D.total>0?(u.total/D.total*100).toFixed(1):"0";
+  const prog=nxt?Math.round((u.total-r[0])/(nxt[0]-r[0])*100):100;
+  $("sheet").innerHTML=`${avatar(u.name,64)}<h2>${esc(u.name)}</h2><div class="sub">${r[1]} ${r[2]} · №${i+1} за активністю</div>
+  <div class="grid2"><div class="kpi"><div class="v">${fmt(u.total)}</div><div class="l">Повідомлень</div></div><div class="kpi"><div class="v">${share}%</div><div class="l">Частка чату</div></div>
+  <div class="kpi"><div class="v">${u.today}</div><div class="l">Сьогодні</div></div><div class="kpi"><div class="v ${u.rep>0?"up":u.rep<0?"down":""}">${u.rep>0?"+":""}${u.rep}</div><div class="l">Репутація</div></div></div>
+  <div class="brow" style="margin-top:14px"><div class="bt"><span>${nxt?"До рангу "+nxt[1]+" "+nxt[2]:"Максимальний ранг"}</span><span>${prog}%</span></div><div class="bar"><i data-w="${prog}"></i></div></div>
+  ${u.warns?`<div class="dayinfo" style="color:var(--warn)">⚠️ Попереджень: <b>${u.warns} з 3</b></div>`:""}
+  <div class="btns"><div class="cmd" data-copy="/info ${esc(u.name)}">/info ${esc(u.name)}</div><button class="btn" onclick="closeSheet()">Закрити</button></div>`;
+  $("sheetBg").classList.add("show");haptic("medium");setTimeout(()=>countUp($("sheet")),30);
+}
+function closeSheet(){$("sheetBg").classList.remove("show");}
+function renderPeople(){
+  const d=D;let h="";
+  if(!d.top.length){$("v-people").innerHTML=`<div class="card empty"><b>👥</b>Рейтинг з'явиться, щойно учасники почнуть писати.</div>`;return;}
+  const t=d.top,mx=t[0].total||1;
+  const pod=(i,c)=>t[i]?`<div class="pod ${c}" data-u="${i}"><div class="m">${["🥇","🥈","🥉"][i]}</div>${avatar(t[i].name,i===0?48:40)}<div class="n">${esc(t[i].name)}</div><div class="c">${fmt(t[i].total)}</div></div>`:"<div></div>";
+  h+=`<div class="card"><h3>🏆 Топ учасників <small>за весь час</small></h3><div class="podium">${pod(1,"p2")}${pod(0,"p1")}${pod(2,"p3")}</div></div>`;
+  h+=`<div class="card"><h3>📋 Повний рейтинг</h3>${t.map((u,i)=>{const r=rankOf(u.total);return`<div class="row" data-u="${i}"><div class="rank">${i+1}</div>${avatar(u.name)}<div class="mid"><div class="nm">${esc(u.name)}</div><div class="sb">${r[1]} ${r[2]}${u.rep?` · ⭐ ${u.rep>0?"+":""}${u.rep}`:""}${u.warns?` · ⚠️ ${u.warns}`:""}</div><div class="bar" style="height:4px;margin-top:7px"><i data-w="${Math.round(u.total/mx*100)}"></i></div></div><div class="rt"><b>${fmt(u.total)}</b><div>сьогодні ${u.today}</div></div></div>`;}).join("")}</div>`;
+  if(d.toprep.length)h+=`<div class="card"><h3>⭐ Репутація</h3>${d.toprep.map((u,i)=>`<div class="row"><div class="rank">${i+1}</div>${avatar(u.name)}<div class="mid"><div class="nm">${esc(u.name)}</div></div><div class="rt"><b class="up">+${u.rep}</b></div></div>`).join("")}</div>`;
+  $("v-people").innerHTML=h;
+}
+function renderMod(){
+  const d=D,a=A;let h="";
+  const pn=[["🚫","Блокування",d.pun[0],"#fb7185"],["🔇","Муті",d.pun[1],"#a78bfa"],["⚠️","Попередження",d.pun[2],"#fbbf24"],["👟","Виключення",d.pun[3],"#60a5fa"]];
+  const mxp=Math.max(1,...pn.map(p=>p[2]));
+  h+=`<div class="grid2"><div class="kpi"><div class="v down" data-count="${d.bans}">0</div><div class="l">Заблоковано</div></div><div class="kpi"><div class="v" style="color:#a78bfa" data-count="${d.mutes}">0</div><div class="l">Активних мутів</div></div></div>`;
+  h+=`<div class="card"><h3>⚖️ Покарання за весь час <small>${a.punTotal} усього</small></h3>${pn.map(p=>`<div class="brow"><div class="bt"><span>${p[0]} ${p[1]}</span><span>${p[2]}</span></div><div class="bar"><i data-w="${Math.round(p[2]/mxp*100)}" style="background:${p[3]}"></i></div></div>`).join("")}
+  <div class="dayinfo">Користувачів із попередженнями: <b>${d.warned}</b>. Навантаження: <b>${a.load.toFixed(1)}</b> на 1000 повідомлень.</div></div>`;
+  if(!d.mod){
+    h+=`<div class="card empty"><b>🔒</b>Захист, історія покарань і швидкі команди доступні лише модераторам.<br>Відкрий панель із бота в особистих повідомленнях, якщо ти модератор.</div>`;
+  }else{
+    h+=`<div class="card"><h3>🛡️ Захист чату <small>${sum(FLAGS.map((f,i)=>d.flags>>i&1))} з 9 увімкнено</small></h3><div class="flags">${FLAGS.map((f,i)=>{const on=d.flags>>i&1;return`<div class="flag ${on?"on":""}"><span>${f[0]}</span>${f[1]}<em>${on?(i===0?"≤"+d.flood:"ON"):"off"}</em></div>`;}).join("")}</div></div>`;
+    const kc=["#fb7185","#a78bfa","#fbbf24","#60a5fa","#94a3b8"],kn=["Блокування","Мут","Попередження","Виключення","Інше"],ki=["🚫","🔇","⚠️","👟","📌"];
+    h+=`<div class="card"><h3>🕓 Останні події</h3>`+(d.recent.length?`<div class="tl">${d.recent.map(r=>`<div class="ti" style="--c:${kc[r.kind]}"><div class="t1">${ki[r.kind]} ${kn[r.kind]} — ${esc(r.target)}</div><div class="t2">${r.reason?esc(r.reason)+" · ":""}виконав ${esc(r.by||"—")} · ${ago(r.age*60)}</div></div>`).join("")}</div>`:`<div class="empty">Покарань ще не було 🎉</div>`)+`</div>`;
+    if(d.warnlist.length)h+=`<div class="card"><h3>⚠️ Під наглядом</h3>${d.warnlist.map(w=>`<div class="row"><div class="mid"><div class="nm">${esc(w.name)}</div></div><div class="rt"><b style="color:var(--warn)">${w.warns} / 3</b></div></div>`).join("")}</div>`;
+    const cmds=["/ban @нік 1h причина","/mute @нік 30m","/warn @нік причина","/unmute @нік","/info @нік","/kick @нік","-смс 5","/lock","/unlock","/reload"];
+    h+=`<div class="card"><h3>⚡ Швидкі команди <small>торкнись, щоб скопіювати</small></h3><div class="cmds">${cmds.map(c=>`<div class="cmd" data-copy="${esc(c)}">${esc(c)}</div>`).join("")}</div></div>`;
+  }
+  $("v-mod").innerHTML=h;
+}
+function chatsList(){return store.get("vp_chats")||{};}
+function cacheCurrent(raw){
+  if(DEMO||FROM_CACHE)return;
+  const c=chatsList();c[D.cid]={title:D.title,ts:D.ts,members:D.members,today:D.today,mod:D.mod,health:A.health};store.set("vp_chats",c);
+  store.set("vp_snap_"+D.cid,raw);
+  const k="vp_h_"+D.cid,hs=store.get(k)||[];
+  if(!hs.length||D.ts-hs[hs.length-1].ts>600){hs.push({ts:D.ts,m:D.members,t:D.total});store.set(k,hs.slice(-90));}
+}
+function reportText(){
+  const d=D,a=A,t=kyiv(d.ts);
+  return`📊 ${d.title}\nДані станом на ${p2(t.d)}.${p2(t.m)} ${p2(t.h)}:${p2(t.mi)}\n\n👥 Учасників: ${d.members} (онлайн ${d.online})\n💬 Повідомлень: сьогодні ${d.today}, за 7 днів ${a.week} (${a.trend>0?"+":""}${a.trend}%), усього ${d.total}\n🧬 Індекс здоров'я: ${a.health}/100 — ${a.label}\n⏰ Пік активності: ${a.peakHour>=0?p2(a.peakHour)+":00":"—"}\n🌱 Баланс за 14 днів: +${a.joins} / −${a.leaves}\n🏆 Топ: ${d.top.slice(0,3).map((u,i)=>(i+1)+". "+u.name+" — "+u.total).join("; ")||"—"}\n⚖️ Покарань: ${a.punTotal}`;
+}
+function renderChats(){
+  const c=chatsList(),ids=Object.keys(c).sort((x,y)=>c[y].ts-c[x].ts);
+  let h="";
+  const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
+  if(u){
+    h+=`<div class="card"><h3>🙋 Твій профіль Telegram</h3><div class="me">${u.photo_url?`<img src="${esc(u.photo_url)}" alt="">`:avatar(u.first_name||"?",56)}<div><div style="font-weight:800;font-size:15px">${esc((u.first_name||"")+" "+(u.last_name||""))}</div><div style="color:var(--tx3);font-size:12px;font-weight:700;margin-top:3px">${u.username?"@"+esc(u.username):"без юзернейма"}</div></div></div>
+    <div class="kv"><span>Ідентифікатор</span><span>${u.id}</span><span>Мова</span><span>${esc(u.language_code||"—")}</span><span>Telegram Premium</span><span>${u.is_premium?"так ⭐":"ні"}</span><span>Платформа</span><span>${esc(tg.platform||"—")}</span><span>Версія застосунку</span><span>${esc(tg.version||"—")}</span><span>Тема</span><span>${esc(tg.colorScheme||"—")}</span></div></div>`;
+  }
+  h+=`<div class="card"><h3>🗂 Мої чати <small>збережені копії</small></h3>`;
+  if(!ids.length)h+=`<div class="empty"><b>📭</b>Тут з'являться чати, які ти відкривав(ла) через бота.<br>Кожне відкриття зберігає знімок і будує історію росту.</div>`;
+  ids.forEach(id=>{
+    const x=c[id],hs=store.get("vp_h_"+id)||[],col=x.health>=60?"#34d399":x.health>=40?"#fbbf24":"#fb7185";
+    h+=`<div class="row" data-chat="${id}">${avatar(x.title)}<div class="mid"><div class="nm">${esc(x.title)}</div><div class="sb">👥 ${fmt(x.members)} · сьогодні ${x.today} · оновлено ${ago(Date.now()/1000-x.ts)}</div></div><div class="rt">${spark(hs.map(p=>p.m),col)}<div style="color:${col}">${x.health}/100</div></div></div>`;
   });
-}
-
-// ===== DEMO FALLBACK =====
-function loadDemoData() {
-  DATA.users = [
-    { id: "1", name: "Олександр", username: "oleksandr_ua", messages: 1247, lastActive: Date.now() - 120000 },
-    { id: "2", name: "Марія", username: "maria_k", messages: 983, lastActive: Date.now() - 300000 },
-    { id: "3", name: "Дмитро", username: "dmytro_dev", messages: 856, lastActive: Date.now() - 600000 },
-    { id: "4", name: "Анна", username: "anna_sun", messages: 724, lastActive: Date.now() - 1800000 },
-    { id: "5", name: "Іван", username: "ivan_33", messages: 612, lastActive: Date.now() - 3600000 },
-    { id: "6", name: "Вікторія", username: "vika_v", messages: 489, lastActive: Date.now() - 7200000 },
-    { id: "7", name: "Артем", username: "artem_pro", messages: 367, lastActive: Date.now() - 86400000 },
-    { id: "8", name: "Софія", username: "sofia_ua", messages: 245, lastActive: Date.now() - 172800000 },
-  ];
-  DATA.restrictions = [
-    { fbKey: "r1", id: 101, userId: "9", name: "Спамер_228", type: "ban", reason: "Масовий спам рекламою", by: "Олександр", date: Date.now() - 3600000, duration: "forever", active: true },
-    { fbKey: "r2", id: 102, userId: "10", name: "Тролль", type: "mute", reason: "Образи учасників чату", by: "Марія", date: Date.now() - 7200000, duration: "24h", active: true },
-    { fbKey: "r3", id: 103, userId: "11", name: "НовийЮзер", type: "warn", reason: "Нецензурна лексика", by: "Олександр", date: Date.now() - 86400000, count: 2, active: true },
-    { fbKey: "r4", id: 104, userId: "12", name: "FloodMaster", type: "mute", reason: "Флуд стікерами", by: "Дмитро", date: Date.now() - 172800000, duration: "6h", active: false },
-    { fbKey: "r5", id: 105, userId: "13", name: "Реклама_Бот", type: "ban", reason: "Рекламний бот", by: "Олександр", date: Date.now() - 259200000, duration: "forever", active: true },
-    { fbKey: "r6", id: 106, userId: "14", name: "angry_user", type: "warn", reason: "Погрози іншим учасникам", by: "Марія", date: Date.now() - 345600000, count: 3, active: true },
-  ];
-  DATA.logs = [
-    { action: "ban", target: "Спамер_228", by: "Олександр", reason: "Масовий спам рекламою", time: Date.now() - 3600000 },
-    { action: "mute", target: "Тролль", by: "Марія", reason: "Образи учасників", time: Date.now() - 7200000, duration: "24h" },
-    { action: "warn", target: "НовийЮзер", by: "Олександр", reason: "Нецензурна лексика (2/3)", time: Date.now() - 86400000 },
-    { action: "delete", target: "FloodMaster", by: "Дмитро", reason: "Видалено 47 стікерів", time: Date.now() - 90000000 },
-    { action: "mute", target: "FloodMaster", by: "Дмитро", reason: "Флуд стікерами", time: Date.now() - 172800000, duration: "6h" },
-    { action: "ban", target: "Реклама_Бот", by: "Олександр", reason: "Рекламний бот", time: Date.now() - 259200000 },
-    { action: "warn", target: "angry_user", by: "Марія", reason: "Погрози (3/3)", time: Date.now() - 345600000 },
-    { action: "unban", target: "old_spammer", by: "Олександр", reason: "Вирішив виправитись", time: Date.now() - 432000000 },
-    { action: "delete", target: "anonymous", by: "Марія", reason: "Видалено NSFW контент", time: Date.now() - 518400000 },
-    { action: "warn", target: "НовийЮзер", by: "Олександр", reason: "Нецензурна лексика (1/3)", time: Date.now() - 604800000 },
-  ];
-  renderActivity();
-  renderManage();
-  renderWarns();
-  renderLogs();
-}
-
-// ===== TABS =====
-window.switchTab = function(tab) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-  event.currentTarget.classList.add('active');
-  document.getElementById('page-' + tab).classList.add('active');
-};
-
-// ===== ACTIVITY =====
-let currentPeriod = 'today';
-
-window.setPeriod = function(period, btn) {
-  currentPeriod = period;
-  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderActivity();
-};
-
-function renderActivity() {
-  const now = Date.now();
-  const periods = {
-    today: 86400000,
-    week: 604800000,
-    month: 2592000000,
-    all: Infinity
-  };
-  const cutoff = now - (periods[currentPeriod] || Infinity);
-
-  let users = [...DATA.users].sort((a,b) => (b.messages || 0) - (a.messages || 0));
-  const maxMsgs = users[0]?.messages || 1;
-  const total = users.reduce((s,u) => s + (u.messages || 0), 0);
-  const online = users.filter(u => now - (u.lastActive || 0) < 600000).length;
-
-  document.getElementById('totalMessages').textContent = total.toLocaleString();
-  document.getElementById('totalUsers').textContent = users.length;
-  document.getElementById('todayMessages').textContent = Math.floor(total * 0.12);
-  document.getElementById('activeNow').textContent = online;
-
-  const list = document.getElementById('activityList');
-  if (!users.length) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📊</div><div class="empty-text">Ще немає даних активності.<br>Бот збиратиме статистику автоматично.</div></div>';
-    return;
+  h+=`</div>`;
+  if(D&&!DEMO){
+    const hs=store.get("vp_h_"+D.cid)||[];
+    if(hs.length>1){const first=hs[0],last=hs[hs.length-1],dm=last.m-first.m;
+      h+=`<div class="card"><h3>📉 Ріст чату за час спостережень</h3>${spark(hs.map(p=>p.m),"#22d3ee").replace('width="90" height="30"','width="100%" height="60" preserveAspectRatio="none"')}<div class="dayinfo">${hs.length} знімків · учасників ${first.m} → <b>${last.m}</b> (<b class="${dm>=0?"up":"down"}">${dm>0?"+":""}${dm}</b>)</div></div>`;}
   }
-  list.innerHTML = users.map((u, i) => {
-    const cls = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
-    const pct = Math.round(((u.messages || 0) / maxMsgs) * 100);
-    const ago = timeAgo(u.lastActive);
-    return `
-      <div class="rank-item ${cls}">
-        <div class="rank-pos">${i+1}</div>
-        <div class="rank-info">
-          <div class="rank-name">${u.name || 'Невідомий'}</div>
-          <div class="rank-stats">${u.username ? '@' + u.username : 'ID: ' + u.id} · ${ago}</div>
-          <div class="rank-bar"><div class="rank-bar-fill" style="width:${pct}%"></div></div>
-        </div>
-        <div class="rank-msgs">${u.messages || 0}</div>
-      </div>`;
-  }).join('');
+  h+=`<div class="card"><h3>🧰 Інструменти</h3><div class="btns" style="margin-top:0"><button class="btn pri" id="bReport">📋 Скопіювати звіт</button><button class="btn" id="bClear">🧹 Очистити кеш</button>${DEMO?"":`<button class="btn" id="bDemo">🎮 Демо</button>`}</div>
+  <div class="dayinfo" style="margin-top:12px">Дані — це знімок на момент відкриття з бота. Щоб оновити, повернись у чат і знову натисни «Панель чату».</div></div>`;
+  $("v-chats").innerHTML=h;
+  const r=$("bReport");if(r)r.onclick=()=>copy(reportText());
+  const cl=$("bClear");if(cl)cl.onclick=()=>{try{localStorage.clear();}catch(e){}toast("Кеш очищено");renderChats();};
+  const dm=$("bDemo");if(dm)dm.onclick=()=>{startDemo();switchTab("overview");};
 }
 
-// ===== MANAGE =====
-function renderManage() {
-  const active = DATA.restrictions.filter(r => r.active);
-  const bans = active.filter(r => r.type === 'ban').length;
-  const mutes = active.filter(r => r.type === 'mute').length;
-
-  document.getElementById('totalBans').textContent = bans;
-  document.getElementById('totalMutes').textContent = mutes;
-
-  renderManageList(active);
+/*=== STATE ===*/
+function render(){
+  const t=kyiv(D.ts),age=Date.now()/1000-D.ts;
+  $("hTitle").textContent=D.title;
+  $("hSub").textContent=DEMO?"Демонстраційні дані":`Знімок ${p2(t.d)}.${p2(t.m)} о ${p2(t.h)}:${p2(t.mi)} · ${ago(age)}`;
+  const pill=$("hPill");pill.className="pill "+(DEMO?"demo":D.mod?"mod":"pub");pill.textContent=DEMO?"демо":D.mod?"модератор":"учасник";
+  let b="";
+  if(DEMO)b=`<div class="banner">🎮 Це демо-дані. Відкрий панель кнопкою «📱 Панель чату» у боті, щоб побачити реальний чат.</div>`;
+  else if(FROM_CACHE)b=`<div class="banner">🗂 Збережена копія від ${p2(t.d)}.${p2(t.m)} ${p2(t.h)}:${p2(t.mi)}. Щоб оновити — відкрий панель із бота.</div>`;
+  else if(age>3600)b=`<div class="banner">⌛ Дані застаріли (${ago(age)}). Відкрий панель із бота ще раз.</div>`;
+  $("banner").innerHTML=b;
+  renderOverview();renderActivity();renderPeople();renderMod();renderChats();
+  countUp($("v-overview"));
+  setTimeout(()=>{const arc=$("ringArc");if(arc)arc.style.strokeDashoffset=arc.dataset.off;},80);
 }
-
-function renderManageList(items) {
-  const list = document.getElementById('manageList');
-  if (!items.length) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">✨</div><div class="empty-text">Немає активних обмежень</div></div>';
-    return;
+function switchTab(t){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.t===t));
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="v-"+t));
+  const v=$("v-"+t);countUp(v);haptic("light");window.scrollTo({top:0,behavior:"smooth"});
+  if(t==="overview")setTimeout(()=>{const arc=$("ringArc");if(arc)arc.style.strokeDashoffset=arc.dataset.off;},80);
+}
+function setData(d,raw,fromCache){D=d;A=analyze(d);DEMO=false;FROM_CACHE=!!fromCache;cacheCurrent(raw);render();}
+function demoData(){
+  const dnow=Math.floor((Date.now()/1000+10800)/86400);
+  const r=(a,b)=>Math.floor(a+Math.random()*(b-a));
+  const days=[],users=[],joins=[],leaves=[];
+  for(let i=0;i<14;i++){const wk=dayInfo(dnow-13+i).wd>4?1.25:1;const base=Math.round((220+i*14+r(0,160))*wk);days.push(base);users.push(Math.round(base/9));joins.push(r(0,6));leaves.push(r(0,4));}
+  const hours=[...Array(24)].map((_,h)=>Math.round((h<6?30:h<10?90+h*20:h<18?260+r(0,150):h<23?420+r(0,200):160)*(1+Math.random()*.3)));
+  const names=["Олександр","Марія","Дмитро","Анна","Іван","Вікторія","Артем","Софія","Богдан","Катерина"];
+  const top=names.map((n,i)=>({name:n,total:Math.round(4200/(i*.55+1)),today:r(0,60),rep:r(-1,40),warns:i===6?2:0}));
+  return{mod:true,cid:0,ts:Math.floor(Date.now()/1000),title:"Демо-чат",members:312,known:287,online:19,total:sum(days)*3,today:days[13],yday:days[12],flags:0b101110111,flood:8,dnow,days,users,joins,leaves,hours,
+    types:[5200,1800,430,2100,260,740,380,910,90,120],pun:[14,38,52,9,0],bans:11,mutes:3,warned:5,top,toprep:top.slice(0,5).map(t=>({name:t.name,rep:Math.max(1,t.rep)})),
+    bds:[{name:"Марія",d:28,m:10},{name:"Іван",d:3,m:11}],
+    recent:[{kind:0,age:35,target:"Спамер_228",reason:"Реклама",by:"Олександр"},{kind:1,age:140,target:"Тролль",reason:"Образи",by:"Марія"},{kind:2,age:600,target:"Артем",reason:"Мат",by:"бот"},{kind:3,age:1500,target:"Бот-реклама",reason:"",by:"Дмитро"}],
+    warnlist:[{name:"Артем",warns:2},{name:"Іван",warns:1}]};
+}
+function startDemo(){const d=demoData();D=d;A=analyze(d);DEMO=true;FROM_CACHE=false;render();}
+function init(){
+  if(tg){try{tg.ready();tg.expand();tg.setHeaderColor("#070b14");tg.setBackgroundColor("#070b14");tg.disableVerticalSwipes&&tg.disableVerticalSwipes();}catch(e){}}
+  $("nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)switchTab(b.dataset.t);});
+  $("sheetBg").addEventListener("click",e=>{if(e.target.id==="sheetBg")closeSheet();});
+  document.body.addEventListener("click",e=>{
+    const c=e.target.closest("[data-copy]");if(c){copy(c.dataset.copy);return;}
+    const u=e.target.closest("[data-u]");if(u){openUser(+u.dataset.u);return;}
+    const ch=e.target.closest("[data-chat]");if(ch){const raw=store.get("vp_snap_"+ch.dataset.chat);if(raw){try{setData(decode(raw),raw,true);switchTab("overview");}catch(er){toast("Копія пошкоджена");}}}
+  });
+  let raw=new URLSearchParams(location.search).get("d");
+  if(!raw&&tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)raw=tg.initDataUnsafe.start_param;
+  if(raw){
+    try{setData(decode(raw),raw,false);return;}
+    catch(e){$("v-overview").innerHTML=`<div class="card empty"><b>⚠️</b>Не вдалося прочитати дані панелі.<br>Відкрий її знову через бота.</div>`;$("hSub").textContent="Помилка даних";console.error(e);return;}
   }
-  list.innerHTML = items.map(r => {
-    const badge = r.type === 'ban' ? 'badge-ban' : r.type === 'mute' ? 'badge-mute' : 'badge-warn';
-    const icon = r.type === 'ban' ? '🚫' : r.type === 'mute' ? '🔇' : '⚠️';
-    const typeLabel = r.type === 'ban' ? 'Бан' : r.type === 'mute' ? 'Мут' : `Варн ${r.count || 1}/3`;
-    const durText = r.duration === 'forever' ? 'Назавжди' : r.duration || '';
-    return `
-      <div class="violation-item">
-        <div class="violation-badge ${badge}">${icon}</div>
-        <div class="violation-info">
-          <div class="violation-name">${r.name} <span class="violation-tag ${r.active ? 'tag-active' : 'tag-expired'}">${r.active ? 'Активно' : 'Закінч.'}</span></div>
-          <div class="violation-reason">${typeLabel} — ${r.reason}</div>
-          <div class="violation-meta">
-            <span>👤 ${r.by}</span>
-            <span>⏱ ${durText}</span>
-            <span>${timeAgo(r.date)}</span>
-          </div>
-          ${r.active && (r.type === 'ban' || r.type === 'mute') ? `
-            <div class="action-row">
-              <button class="btn btn-success" onclick="removeRestriction('${r.fbKey}')">✅ Зняти</button>
-            </div>` : ''}
-        </div>
-      </div>`;
-  }).join('');
+  startDemo();
 }
-
-window.filterManage = function() {
-  const q = document.getElementById('manageSearch').value.toLowerCase();
-  const filtered = DATA.restrictions.filter(r => r.active && (r.name || '').toLowerCase().includes(q));
-  renderManageList(filtered);
-};
-
-// ===== WARNS =====
-let warnFilter = 'all';
-
-window.setWarnFilter = function(filter, btn) {
-  warnFilter = filter;
-  document.querySelectorAll('#page-warns .filter-tag').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  renderWarns();
-};
-
-function renderWarns() {
-  let items = [...DATA.restrictions];
-  const q = document.getElementById('warnSearch')?.value?.toLowerCase() || '';
-
-  if (warnFilter !== 'all') {
-    if (warnFilter === 'active') items = items.filter(r => r.active);
-    else items = items.filter(r => r.type === warnFilter);
-  }
-  if (q) items = items.filter(r => (r.name || '').toLowerCase().includes(q));
-
-  const list = document.getElementById('warnsList');
-  if (!items.length) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">Порушників не знайдено</div></div>';
-    return;
-  }
-  list.innerHTML = items.map(r => {
-    const badge = r.type === 'ban' ? 'badge-ban' : r.type === 'mute' ? 'badge-mute' : 'badge-warn';
-    const icon = r.type === 'ban' ? '🚫' : r.type === 'mute' ? '🔇' : '⚠️';
-    const typeLabel = r.type === 'ban' ? 'Бан' : r.type === 'mute' ? 'Мут' : `Варн ${r.count || 1}/3`;
-    return `
-      <div class="violation-item">
-        <div class="violation-badge ${badge}">${icon}</div>
-        <div class="violation-info">
-          <div class="violation-name">${r.name} <span class="violation-tag ${r.active ? 'tag-active' : 'tag-expired'}">${r.active ? 'Активно' : 'Закінч.'}</span></div>
-          <div class="violation-reason">${typeLabel} — ${r.reason}</div>
-          <div class="violation-meta">
-            <span>👤 ${r.by}</span>
-            <span>${timeAgo(r.date)}</span>
-          </div>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-window.filterWarns = function() { renderWarns(); };
-
-// ===== LOGS =====
-let logFilter = 'all';
-
-window.setLogFilter = function(filter, btn) {
-  logFilter = filter;
-  document.querySelectorAll('#page-logs .filter-tag').forEach(t => t.classList.remove('active'));
-  btn.classList.add('active');
-  renderLogs();
-};
-
-function renderLogs() {
-  let items = [...DATA.logs];
-  if (logFilter !== 'all') items = items.filter(l => l.action === logFilter);
-
-  const list = document.getElementById('logsList');
-  if (!items.length) {
-    list.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">Логів не знайдено</div></div>';
-    return;
-  }
-  list.innerHTML = items.map(l => {
-    const dot = l.action === 'ban' ? 'dot-ban' : l.action === 'mute' ? 'dot-mute' : l.action === 'warn' ? 'dot-warn' : l.action === 'unban' ? 'dot-unban' : 'dot-warn';
-    const actionText = {
-      ban: '🚫 забанив', mute: '🔇 замутив', warn: '⚠️ попередив',
-      unban: '✅ розбанив', unmute: '✅ розмутив', delete: '🗑 видалив повідомлення'
-    }[l.action] || l.action;
-
-    return `
-      <div class="log-item">
-        <div class="log-dot ${dot}"></div>
-        <div>
-          <div class="log-text">
-            <span class="log-action">${l.by}</span> ${actionText} <span class="log-action">${l.target}</span>
-          </div>
-          <div class="log-time">${l.reason || ''}${l.duration ? ' · ' + l.duration : ''} · ${timeAgo(l.time)}</div>
-        </div>
-      </div>`;
-  }).join('');
-}
-
-// ===== MODAL =====
-let currentAction = '';
-
-window.openModal = function(action) {
-  currentAction = action;
-  const overlay = document.getElementById('modalOverlay');
-  const titles = { ban: '🚫 Забанити', mute: '🔇 Замутити', warn: '⚠️ Попередити', unban: '✅ Розбанити' };
-  document.getElementById('modalTitle').textContent = titles[action] || 'Дія';
-  document.getElementById('modalDurationField').style.display = (action === 'warn' || action === 'unban') ? 'none' : 'block';
-  document.getElementById('modalReasonField').style.display = action === 'unban' ? 'none' : 'block';
-  document.getElementById('modalUser').value = '';
-  document.getElementById('modalReason').value = '';
-  overlay.classList.add('show');
-};
-
-window.closeModal = function(e) {
-  if (e && e.target && e.target !== document.getElementById('modalOverlay')) return;
-  document.getElementById('modalOverlay').classList.remove('show');
-};
-
-window.submitAction = async function() {
-  const user = document.getElementById('modalUser').value.trim();
-  const reason = document.getElementById('modalReason').value.trim();
-  const duration = document.getElementById('modalDuration').value;
-  const byName = currentUser?.first_name || 'Модератор';
-
-  if (!user) { showToast('❌ Вкажіть користувача!'); return; }
-  if (currentAction !== 'unban' && !reason) { showToast('❌ Вкажіть причину!'); return; }
-
-  const newRestriction = {
-    id: Date.now(),
-    userId: user,
-    name: user,
-    type: currentAction === 'unban' ? 'ban' : currentAction,
-    reason: reason || 'Розбан',
-    by: byName,
-    byId: currentUser?.id || 0,
-    date: Date.now(),
-    duration: currentAction === 'warn' ? '' : duration,
-    active: currentAction !== 'unban',
-    count: currentAction === 'warn' ? 1 : 0
-  };
-
-  const newLog = {
-    action: currentAction,
-    target: user,
-    by: byName,
-    byId: currentUser?.id || 0,
-    reason: reason || 'Розбан',
-    time: Date.now(),
-    duration: currentAction === 'warn' ? '' : duration
-  };
-
-  // Save to Firebase
-  if (db) {
-    try {
-      const chatRef = ref(db, `chats/${chatId}`);
-      if (currentAction !== 'unban') {
-        await push(ref(db, `chats/${chatId}/restrictions`), newRestriction);
-      }
-      await push(ref(db, `chats/${chatId}/logs`), newLog);
-    } catch(e) {
-      console.error('Firebase write error:', e);
-    }
-  } else {
-    // Demo mode — local push
-    if (currentAction !== 'unban') {
-      DATA.restrictions.unshift({ fbKey: 'local_' + Date.now(), ...newRestriction });
-    }
-    DATA.logs.unshift({ fbKey: 'log_' + Date.now(), ...newLog });
-    renderManage();
-    renderWarns();
-    renderLogs();
-  }
-
-  const msgs = {
-    ban: '🚫 Користувача забанено!',
-    mute: '🔇 Користувача замутовано!',
-    warn: '⚠️ Попередження видано!',
-    unban: '✅ Користувача розбановано!'
-  };
-  showToast(msgs[currentAction]);
-  closeModal();
-};
-
-window.removeRestriction = async function(fbKey) {
-  if (db) {
-    try {
-      await update(ref(db, `chats/${chatId}/restrictions/${fbKey}`), { active: false });
-      // Add log
-      const r = DATA.restrictions.find(x => x.fbKey === fbKey);
-      await push(ref(db, `chats/${chatId}/logs`), {
-        action: r?.type === 'ban' ? 'unban' : 'unmute',
-        target: r?.name || '?',
-        by: currentUser?.first_name || 'Модератор',
-        byId: currentUser?.id || 0,
-        reason: 'Обмеження знято',
-        time: Date.now()
-      });
-      showToast('✅ Обмеження знято!');
-    } catch(e) {
-      console.error('Firebase update error:', e);
-      showToast('❌ Помилка!');
-    }
-  } else {
-    // Demo
-    const r = DATA.restrictions.find(x => x.fbKey === fbKey);
-    if (r) {
-      r.active = false;
-      DATA.logs.unshift({
-        fbKey: 'log_' + Date.now(),
-        action: r.type === 'ban' ? 'unban' : 'unmute',
-        target: r.name,
-        by: currentUser?.first_name || 'Модератор',
-        reason: 'Обмеження знято',
-        time: Date.now()
-      });
-      showToast('✅ Обмеження знято!');
-      renderManage();
-      renderWarns();
-      renderLogs();
-    }
-  }
-};
-
-// ===== UTILS =====
-function timeAgo(ts) {
-  if (!ts) return '';
-  const diff = Date.now() - ts;
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'щойно';
-  if (mins < 60) return `${mins} хв тому`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs} год тому`;
-  const days = Math.floor(hrs / 24);
-  return `${days} дн тому`;
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-// Init
 init();
 </script>
 </body>
